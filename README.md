@@ -4,6 +4,12 @@ A personal movie and TV watchlist you host yourself. It's a single web page (`in
 
 **To make your own copy, follow [SETUP.md](SETUP.md)** (about 30 minutes, free plans only).
 
+![Your list: wide picture banners; hovering on a Mac shows scores, genres and the start of the plot](docs/screenshots/list.jpg)
+
+| Details | Cast and where to watch |
+|---|---|
+| ![Details of a title with scores, Mark watched and Remove](docs/screenshots/details.jpg) | ![Plot, facts, cast photos and streaming services](docs/screenshots/details-cast.jpg) |
+
 ## What it does
 
 - **Two views:** *To watch* and *Watched*. Marking a title watched moves it to Watched; "Add to list again" brings it back. Undo for 15 seconds after adding a title or marking it watched.
