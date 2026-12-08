@@ -199,8 +199,8 @@
   .ott span { font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); }
   .castRow { overflow:hidden; }
   .castMsg { font-size:13px; color:var(--muted); margin-bottom:10px; }
-  .strip { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
-  .person { flex:0 0 96px; scroll-snap-align:start; background:none; color:inherit; padding:0; border-radius:12px; text-align:left; font:inherit; }
+  .strip { display:flex; align-items:flex-start; gap:12px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
+  .person { flex:0 0 96px; display:flex; flex-direction:column; justify-content:flex-start; scroll-snap-align:start; background:none; color:inherit; padding:0; border-radius:12px; text-align:left; font:inherit; }   /* top-aligned: Safari centres button content */
   .person img, .person .noface { transition:transform .35s var(--spring); }
   .person:hover img, .person:hover .noface { transform:scale(1.05); }
   .person:active img, .person:active .noface { transform:scale(.95); }
