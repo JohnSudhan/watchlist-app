@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Watchlist">
+<title>Watchlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200;300;500&display=swap" rel="stylesheet">
+<style>
+  :root { --spring:cubic-bezier(.34,1.45,.64,1); --out:cubic-bezier(.2,.8,.2,1); }
+  :root { color-scheme: light dark; --bg:#f5f5f7; --panel:#fff; --field:#fff; --text:#1d1d1f; --muted:#5f5f66; --line:#dcdce1; --chip:#e6e6eb; --on:#fff;
+          --btn:#1d1d1f; --btnText:#fff; --warn:#d70015; --acc:#3a3a40; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --panel:#141418; --field:#18181d; --text:#f4f4f6; --muted:#a1a1aa; --line:#2c2c33; --chip:#1f1f25; --on:#34343c;
+          --btn:#f4f4f6; --btnText:#111; --warn:#ff6961; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text);
+         padding: env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom)); }
+  main { max-width: 1680px; margin: 0 auto; }
+  .oswald { font-family: Oswald, "Arial Narrow", sans-serif; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin: 22px 0 14px; }
+  input, select { font:inherit; font-size:15px; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:var(--field); color:var(--text); min-width:0; }
+  input[type=search], #email, #password { font-size:16px; }   /* 16px stops iPhone zooming in */
+  button { font:inherit; font-size:15px; border:0; border-radius:12px; padding:10px 14px; background:var(--btn); color:var(--btnText); cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  #signOut { padding:7px 12px; font-size:14px; }
+  #top { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #searchWrap { position:relative; flex:1 1 320px; }
+  #q { width:100%; padding-left:40px; }
+  #searchWrap svg { position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--muted); }
+  #results { position:absolute; left:0; right:0; top:100%; margin-top:6px; background:var(--panel); border:1px solid var(--line);
+             border-radius:14px; overflow:hidden; z-index:6; box-shadow:0 12px 40px rgba(0,0,0,.25); display:none; max-height:70vh; overflow-y:auto; }
+  .res { display:flex; gap:12px; padding:10px 12px; align-items:center; cursor:pointer; border-bottom:1px solid var(--line); }
+  .res:last-child { border-bottom:0; }
+  .res:hover { background:var(--chip); }
+  .res img, .res .noimg { width:42px; height:63px; border-radius:6px; object-fit:cover; background:var(--chip); flex:none; }
+  .res small { color:var(--muted); display:block; }
+  .res .rt { flex:1; min-width:0; }
+  .res .addBtn { flex:none; padding:7px 16px; border-radius:999px; font-size:14px; font-weight:600; }
+  .res .addBtn:disabled { background:var(--chip); color:var(--muted); cursor:default; }
+  .seg { display:flex; padding:4px; border-radius:12px; background:var(--chip); gap:2px; }
+  .seg button { background:transparent; color:var(--muted); border-radius:9px; padding:8px 14px; font-size:14px; }
+  .seg button.on { background:var(--on); color:var(--text); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  #view { position:relative; }
+  #view button { position:relative; z-index:1; transition:color .3s; }
+  #view button.on { background:transparent; box-shadow:none; }
+  #view .pill { position:absolute; top:4px; bottom:4px; left:0; width:0; border-radius:9px; background:var(--on); box-shadow:0 1px 3px rgba(0,0,0,.12);
+                transition:transform .5s var(--spring), width .5s var(--spring); will-change:transform; }
+  #view { flex:0 0 auto; }
+  #bar { display:flex; gap:10px; margin:14px 0; align-items:center; flex-wrap:wrap; }
+  #fToggle { display:flex; align-items:center; gap:8px; font-size:14px; }
+  #count { color:var(--muted); margin-left:auto; font-size:13px; }
+  #filters { display:none; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  #filters.open { display:flex; }
+  #filters select { flex:1 1 160px; font-size:14px; }
+  #fBtn { display:none; position:relative; width:44px; height:44px; padding:0; align-items:center; justify-content:center; flex:none; }
+  #fBtn.active::after { content:""; position:absolute; top:8px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--text); }
+  @media (max-width: 699px) {   /* iPhone: compact top area; type, count and filters sit behind the filter button */
+    h1 { font-size:26px; margin:10px 0 12px; }
+    #signOut { padding:6px 10px; font-size:13px; }
+    #top { gap:10px; }
+    #searchWrap { flex-basis:100%; }
+    #view { flex:1; }
+    #view button { flex:1; }
+    #fBtn { display:flex; }
+    #bar, #fToggle { display:none; }
+    body.fopen #bar { display:flex; margin:12px 0 10px; }
+    body.fopen #filters { display:flex; }
+  }
+
+  /* ---- banners ---- */
+  #grid { display:grid; gap:20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .bn { position:relative; display:block; width:100%; height:240px; padding:0; border:0; border-radius:14px; overflow:hidden; text-align:left; color:#fff;
+        background:var(--acc); transition: transform .5s var(--out), box-shadow .5s var(--out); -webkit-tap-highlight-color: transparent; --rx:0deg; --ry:0deg; }
+  .bn img, .bn .gr, .bn .gc, .bn .px { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background-size:cover; background-position:center;
+        translate:0 var(--py, 0px); scale:1.45; }   /* parallax: the picture drifts slower than the list */
+  .bn .shade { position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.2) 55%, rgba(0,0,0,0) 100%); transition: background .5s; }
+  .bn .sheen { position:absolute; inset:0; opacity:0; transition:opacity .4s; pointer-events:none;
+        background:radial-gradient(circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,.256), rgba(255,255,255,.048) 35%, transparent 60%); }
+  .bn .gr, .bn .gc { opacity:0; pointer-events:none; }
+  .bn .gr { background-color:#f00; background-blend-mode:multiply; mix-blend-mode:screen; }
+  .bn .gc { background-color:#0ff; background-blend-mode:multiply; mix-blend-mode:screen; }
+  .bn .scan { position:absolute; inset:0; opacity:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px); }
+  .bn .px { image-rendering:pixelated; }
+  .bn .tag { position:absolute; top:12px; font-family:Oswald, "Arial Narrow", sans-serif; font-size:14px; font-weight:200; letter-spacing:3px; opacity:.85;
+             text-shadow:0 1px 6px rgba(0,0,0,.6); }
+  .bn .lbl { left:16px; }
+  .bn .scores { right:16px; display:flex; gap:14px; opacity:0; transform:translateY(-8px); transition:opacity .4s, transform .45s var(--spring); }
+  .bn .bot { position:absolute; left:0; right:0; bottom:0; padding:14px 16px 16px; display:flex; flex-direction:column; gap:7px; }
+  .name { font-family:Oswald, "Arial Narrow", sans-serif; font-weight:500; letter-spacing:1.2px; line-height:1.15; }
+  .bn .name { font-size:24px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .name .yr { font-weight:300; font-size:.7em; letter-spacing:1px; opacity:.75; }
+  .bn .more { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .45s var(--out), opacity .35s; }
+  .bn .more > span { overflow:hidden; display:flex; flex-direction:column; gap:7px; }
+  .bn .more .gen { transform:translateY(12px); transition:transform .45s var(--spring) .04s; }
+  .bn .more .plot { transform:translateY(16px); transition:transform .5s var(--spring) .09s; }
+  .gen { display:flex; gap:6px; flex-wrap:wrap; }
+  .gen span { font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.16); }
+  .plot { font-size:13px; line-height:18px; opacity:.9; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  @media (hover: hover) and (min-width: 700px) {   /* Mac hover: lift, tilt toward the pointer, light sheen, info slides up */
+    .bn:hover, .bn:focus-visible { transform:perspective(900px) translateY(-6px) scale(1.06) rotateX(var(--rx)) rotateY(var(--ry)); box-shadow:0 30px 60px rgba(0,0,0,.5); z-index:2; }
+    .bn:hover .sheen { opacity:1; }
+    .bn:hover .shade, .bn:focus-visible .shade { background:linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.72) 70%, rgba(0,0,0,.45) 100%); }
+    .bn:hover .more, .bn:focus-visible .more { grid-template-rows:1fr; opacity:1; }
+    .bn:hover .more .gen, .bn:hover .more .plot, .bn:focus-visible .more .gen, .bn:focus-visible .more .plot { transform:none; }
+    .bn:hover .scores, .bn:focus-visible .scores { opacity:.85; transform:none; }
+  }
+  /* ---- motion ---- */
+  .e-hide { visibility:hidden; }
+  .e-glitch img { animation:gBase .7s linear both; }
+  .e-glitch .gr { animation:gR .7s linear both; } .e-glitch .gc { animation:gC .7s linear both; }
+  .e-glitch .scan { animation:gScan .7s linear both; } .e-glitch .bot, .e-glitch .lbl { animation:gTxt .7s linear both; }
+  @keyframes gBase { 0% { opacity:0; clip-path:inset(40% 0 45% 0); transform:translateX(-14px); } 8% { opacity:1; clip-path:inset(0 0 68% 0); transform:translateX(12px); }
+    18% { clip-path:inset(58% 0 12% 0); transform:translateX(-8px); } 28% { clip-path:inset(18% 0 52% 0); transform:translateX(9px); filter:brightness(1.7); }
+    38% { clip-path:inset(0); transform:translateX(-4px); filter:none; } 50% { clip-path:inset(72% 0 6% 0); transform:translateX(5px); }
+    62% { clip-path:inset(0); transform:translateX(-2px); } 74% { transform:translateX(1px); } 100% { clip-path:inset(0); opacity:1; transform:none; } }
+  @keyframes gR { 0%,100% { opacity:0; } 10% { opacity:.85; transform:translate(9px,-2px); clip-path:inset(10% 0 55% 0); } 30% { opacity:.85; transform:translate(-7px,1px); clip-path:inset(50% 0 20% 0); }
+    50% { opacity:.7; transform:translate(5px,0); clip-path:inset(0 0 80% 0); } 70% { opacity:.5; transform:translate(-3px,0); clip-path:inset(0); } 85% { opacity:0; } }
+  @keyframes gC { 0%,100% { opacity:0; } 12% { opacity:.85; transform:translate(-9px,2px); clip-path:inset(40% 0 30% 0); } 32% { opacity:.85; transform:translate(8px,-1px); clip-path:inset(5% 0 70% 0); }
+    52% { opacity:.7; transform:translate(-5px,0); clip-path:inset(60% 0 10% 0); } 72% { opacity:.5; transform:translate(3px,0); clip-path:inset(0); } 85% { opacity:0; } }
+  @keyframes gScan { 0% { opacity:1; } 70% { opacity:.8; } 100% { opacity:0; } }
+  @keyframes gTxt { 0%,10% { opacity:0; } 14% { opacity:1; transform:translateX(-10px) skewX(-12deg); text-shadow:3px 0 #f0f,-3px 0 #0ff; }
+    24% { opacity:.3; transform:translateX(6px); } 34% { opacity:1; transform:translateX(-3px) skewX(6deg); text-shadow:-2px 0 #f0f,2px 0 #0ff; }
+    50% { transform:translateX(2px); text-shadow:none; } 62% { transform:none; } 100% { opacity:1; } }
+  .slam { animation:slam .62s both; }
+  @keyframes slam { 0% { opacity:0; transform:translateY(-70px) scale(1.18); } 45% { opacity:1; transform:translateY(4px) scale(.96); }
+    58% { transform:translate(-5px,0) scale(1.01) rotate(-.6deg); } 70% { transform:translate(4px,0) rotate(.5deg); } 82% { transform:translate(-2px,0); } 100% { transform:none; } }
+  .e-fade { animation:rise .55s var(--spring) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(24px) scale(.96); } to { opacity:1; transform:none; } }
+  .leaving { animation:leave .45s var(--out) forwards; pointer-events:none; }
+  @keyframes leave { to { opacity:0; transform:scale(.82); filter:blur(6px); } }
+  .csweep { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .csweep i { position:absolute; top:0; bottom:0; left:0; width:55%; transform:translateX(-100%); will-change:transform;
+    background:linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--acc) 30%, transparent) 40%, rgba(255,255,255,.55) 50%, color-mix(in srgb, var(--acc) 30%, transparent) 60%, transparent 80%);
+    animation:csw 1.45s cubic-bezier(.45,0,.55,1) forwards; }
+  @keyframes csw { to { transform:translateX(190%); } }
+  #grid.slide { transition:transform .26s var(--out), opacity .26s; }
+  @media (max-width: 699px) {   /* iPhone: one full-width banner per row, edge to edge */
+    #grid { grid-template-columns: 1fr; gap:0; margin: 14px -14px 0; }
+    .bn { height:200px; border-radius:0; transition:transform .18s var(--out); }
+    .bn.pressed { transform:scale(.965); }
+    .bn.pressed .sheen { opacity:1; --mx:50%; --my:20%; }
+    .bn .bot { padding:0 18px 16px; }
+    .bn .lbl { left:18px; }
+    .bn .name { font-size:26px; }
+  }
+
+  /* ---- details panel (Mac: slides in from the right; iPhone: full screen) ---- */
+  #detail { position:fixed; inset:0; z-index:8; display:none; }
+  #detail.open { display:block; }
+  #dim { position:absolute; inset:0; width:100%; border:0; border-radius:0; padding:0; background:rgba(0,0,0,.28); cursor:default;
+         -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:fadein .45s both; }
+  #panel { position:absolute; top:0; right:0; bottom:0; width:min(480px, 100%); overflow-y:auto; overscroll-behavior:contain; background:var(--panel);
+           box-shadow:-20px 0 60px rgba(0,0,0,.35); animation: slidein .55s cubic-bezier(.16,1,.3,1) both; -webkit-overflow-scrolling:touch; }
+  @keyframes slidein { from { transform:translateX(105%); } to { transform:none; } }
+  @keyframes slideout { to { transform:translateX(105%); } }
+  @keyframes fadein { from { opacity:0; } } @keyframes fadeout { to { opacity:0; } }
+  #detail.closing #panel { animation:slideout .42s var(--out) forwards; }
+  #detail.closing #dim { animation:fadeout .42s forwards; }
+  #detail.expand #panel, #detail.expand.closing #panel, #detail.pop #panel { animation:none; }
+  #detail.pop #dim { animation:none; }
+  #detail.pop #dim { -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(0,0,0,.45); }   /* Mac: plain dim like the iPhone, no blur (keeps the motion smooth) */
+  #detail.pop:not(.settled) #panel { box-shadow:none; }   /* the shadow appears once the window is open */
+  @media (min-width: 700px) {   /* Mac: the details pop out as a centred window */
+    #panel { top:5vh; bottom:5vh; right:auto; left:calc(50% - min(380px, 46vw)); width:min(760px, 92vw); border-radius:18px; box-shadow:0 40px 120px rgba(0,0,0,.5); }
+    #panel .hero { height:400px; }
+  }
+  #detail.expand #dim { display:none; }
+  .closebar { position:sticky; top:0; height:0; z-index:5; }   /* keeps the Close button floating while the details scroll */
+  .hero { position:relative; height:340px; background:var(--acc); color:#fff; }
+  .hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .hero .shade { position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 100%); }
+  #close { position:absolute; top:calc(18px + env(safe-area-inset-top)); left:18px; width:40px; height:40px; padding:0; border-radius:50%; background:rgba(0,0,0,.45);
+           color:#fff; display:flex; align-items:center; justify-content:center; transition:transform .3s var(--spring); }
+  #close:hover, #closeAll:hover { transform:scale(1.1); }
+  #closeAll { position:absolute; top:calc(18px + env(safe-area-inset-top)); right:18px; width:40px; height:40px; padding:0; border-radius:50%; background:rgba(0,0,0,.45);
+           color:#fff; display:flex; align-items:center; justify-content:center; transition:transform .3s var(--spring); }
+  .xbar #close, .xbar #closeAll { background:var(--chip); color:var(--text); }   /* actor screen: no picture behind the buttons */
+  .hero .txt { position:absolute; left:24px; right:24px; bottom:22px; display:flex; flex-direction:column; gap:8px; }
+  .hero .lbl2 { font-family:Oswald, "Arial Narrow", sans-serif; font-size:14px; font-weight:200; letter-spacing:3px; opacity:.85; }
+  .hero .name { font-size:36px; }
+  .hero .sub { font-size:14px; opacity:.85; }
+  .hero .sc { display:flex; gap:18px; align-items:baseline; margin-top:2px; }
+  .hero .sc b { font-size:21px; }
+  .hero .sc small { font-size:12px; opacity:.75; margin-left:4px; }
+  .pbody { padding:20px 24px 40px; display:flex; flex-direction:column; gap:24px; }
+  .pbtns { display:flex; gap:10px; }
+  .pbtns button { flex:1; min-height:46px; font-weight:600; }
+  .pbtns .main { background:var(--acc); color:#fff; }
+  .pbtns .rm.sure { color:var(--warn); border-color:var(--warn); }
+  .pbody h2 { margin:0 0 8px; font-size:13px; letter-spacing:1.6px; font-weight:600; color:var(--muted); }
+  .pbody p { margin:0; font-size:15px; line-height:23px; }
+  .facts { display:grid; grid-template-columns:110px 1fr; row-gap:10px; font-size:14px; }
+  .facts .k { color:var(--muted); }
+  .ott { display:flex; gap:8px; flex-wrap:wrap; }
+  .ott span { font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); }
+  .castRow { overflow:hidden; }
+  .castMsg { font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .strip { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
+  .person { flex:0 0 96px; scroll-snap-align:start; background:none; color:inherit; padding:0; border-radius:12px; text-align:left; font:inherit; }
+  .person img, .person .noface { transition:transform .35s var(--spring); }
+  .person:hover img, .person:hover .noface { transform:scale(1.05); }
+  .person:active img, .person:active .noface { transform:scale(.95); }
+  /* ---- actor screen (inside the details panel) ---- */
+  .phead { padding:calc(80px + env(safe-area-inset-top)) 24px 0; display:flex; gap:18px; align-items:flex-end; }
+  .phead img, .phead .noface { width:112px; height:112px; border-radius:16px; object-fit:cover; object-position:center 20%; background:var(--chip); flex:none; }
+  .phead .noface { display:flex; align-items:center; justify-content:center; font-weight:600; font-size:28px; color:var(--muted); }
+  .phead .name { font-size:30px; }
+  .phead .dept { font-size:13px; color:var(--muted); margin-top:4px; }
+  .bio p.clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .moreBtn { background:none; color:var(--text); padding:8px 0 0; font-size:14px; font-weight:600; }
+  .pctl { display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; margin-bottom:10px; }
+  .pctl .seg button small { color:var(--muted); font-weight:400; margin-left:5px; }
+  .pctl .seg button:disabled { opacity:.45; cursor:default; }
+  .plist { margin:0 -8px; }
+  .plist .res { padding:10px 8px; border-bottom:0; border-radius:10px; }
+  @media (hover: none) { .plist .res:hover { background:none; } }   /* iPhone: no stuck highlight after a tap */
+  .res .role { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .utag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-left:8px; vertical-align:1px; }
+  .pfoot { display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:12px; }
+  .pfoot .ghost { width:100%; min-height:44px; font-weight:600; }
+  .pfoot small, .pmsg { font-size:13px; color:var(--muted); }
+  .pmsg.err { color:var(--warn); }
+  .person img, .person .noface { width:96px; height:96px; border-radius:12px; object-fit:cover; object-position:center 20%; background:var(--chip); display:block; }
+  .person .noface { display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--muted); }
+  .pname { font-size:13px; font-weight:600; margin-top:6px; line-height:1.25; }
+  .prole { font-size:12px; color:var(--muted); line-height:1.25; }
+  .links { display:flex; gap:20px; font-size:14px; font-weight:500; flex-wrap:wrap; }
+  .links a { color:var(--text); }
+  @media (max-width: 699px) {
+    #panel { box-shadow:none; }
+    .hero { height:min(560px, 66vh); }
+    #close { left:16px; width:44px; height:44px; }
+    .hero .txt { left:20px; right:20px; }
+    .phead { padding:calc(84px + env(safe-area-inset-top)) 20px 0; }
+    .hero .name { font-size:38px; }
+    .pbody { padding:20px 20px calc(40px + env(safe-area-inset-bottom)); }
+  }
+
+  #msg { color:var(--muted); padding:18px 4px; text-align:center; }
+  #msg.err { color:var(--warn); }
+  body { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+  main { width:100%; flex:1; display:flex; flex-direction:column; }
+  footer { color:var(--muted); opacity:.55; font-size:11px; line-height:1.6; text-align:center; margin-top:auto; padding-top:36px; }
+  footer img { height:8px; width:auto; vertical-align:0; margin-right:4px; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--panel); color:var(--text);
+           border:1px solid var(--line); border-radius:14px; padding:10px 12px 10px 16px; display:none; align-items:center; gap:14px; z-index:9;
+           box-shadow:0 8px 30px rgba(0,0,0,.35); max-width:calc(100% - 28px); }
+  #toast.open { display:flex; }
+  #toast { touch-action:none; user-select:none; -webkit-user-select:none; }   /* lets a swipe down move it instead of scrolling */
+  #toast button { padding:7px 14px; flex:none; }
+  #toast { width:max-content; }   /* sized by its text, not squeezed to half the screen by the centring */
+  @media (max-width: 699px) {   /* iPhone: a full-width bar, text left (2 lines at most), Undo right */
+    #toast { width:calc(100% - 28px); justify-content:space-between; }
+    #toastText { flex:1; min-width:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; line-height:20px; }
+  }
+  #overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:10; padding:20px; }
+  #overlay.open { display:flex; }
+  #dialog { background:var(--panel); border-radius:18px; padding:20px; max-width:360px; width:100%; }
+  #dialog p { margin:0 0 16px; }
+  #dialog .btns { display:flex; flex-direction:column; gap:8px; }
+  #login { display:none; max-width:360px; margin:40px auto 0; background:var(--panel); border-radius:18px; padding:20px; }
+  #login form { display:flex; flex-direction:column; gap:10px; }
+  #login p { margin:0 0 6px; color:var(--muted); }
+  #loginMsg { min-height:1.4em; font-size:14px; color:var(--warn); }
+  body.signed-out #app, body.signed-out #signOut { display:none; }
+  body.signed-out #login { display:block; }
+  body.locked { overflow:hidden; }
+</style>
+</head>
+<body class="signed-out">
+<main>
+  <header>
+    <h1>Watchlist</h1>
+    <button id="signOut" class="ghost" type="button">Sign out</button>
+  </header>
+
+  <section id="login">
+    <p>Sign in to see your list.</p>
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button id="loginBtn" type="submit">Sign in</button>
+      <div id="loginMsg" role="alert"></div>
+    </form>
+  </section>
+
+  <div id="app">
+
+  <div id="top">
+    <div id="searchWrap">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search movies and TV shows to add" aria-label="Search movies and TV shows to add" autocomplete="off">
+      <div id="results"></div>
+    </div>
+    <div id="view" class="seg">
+      <span class="pill" aria-hidden="true"></span>
+      <button id="vList" class="on" type="button">To watch</button>
+      <button id="vWatched" type="button">Watched</button>
+    </div>
+    <button id="fBtn" class="ghost" type="button" aria-label="Filters and sort" aria-expanded="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+  </div>
+
+  <div id="bar">
+    <div class="seg">
+      <button id="tAll" class="on" type="button">All</button>
+      <button id="tMovie" type="button">Movies</button>
+      <button id="tTv" type="button">TV Shows</button>
+    </div>
+    <button id="fToggle" class="ghost" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters &amp; sort</button>
+    <span id="count"></span>
+  </div>
+  <div id="filters"></div>
+
+  <div id="grid"></div>
+  <div id="msg"></div>
+  </div>
+
+  <footer>
+    <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="tmdb-logo.svg" alt="TMDB" width="62" height="8"></a>
+    Data: TMDB, JustWatch (streaming), MDBList (ratings).<br>
+    This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
+</main>
+
+<div id="detail"><button id="dim" type="button" aria-label="Close details"></button><aside id="panel" role="dialog" aria-modal="true" aria-label="Details"></aside></div>
+<div id="toast"><span id="toastText"></span><button id="toastUndo" type="button">Undo</button></div>
+<div id="overlay"><div id="dialog"><p id="dtext"></p><div class="btns" id="dbtns"></div></div></div>
+
+<!-- Supabase's official helper, used only for sign-in. Pinned version + integrity hash so the file can't be swapped. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<!-- Your own settings (Supabase, TMDB, MDBList, country). Copy config.example.js to config.js and fill it in. -->
+<script src="config.js"></script>
+<script>
+// ---- Settings come from config.js (free keys; they are visible in the page, so never use paid or secret keys there) ----
+const CFG = window.WATCHLIST_CONFIG || {};
+const SB_URL = (CFG.supabaseUrl || "").replace(/\/+$/, "");
+const SB_KEY = CFG.supabaseKey || "";
+const TMDB_KEY = CFG.tmdbKey || "";
+const MDBLIST_KEY = CFG.mdblistKey || "";   // IMDb + Rotten Tomatoes ratings (optional)
+const CONFIG_MISSING = ["supabaseUrl", "supabaseKey", "tmdbKey"].filter((k) => !CFG[k] || /YOUR|PASTE/i.test(CFG[k]));
+// Titles saved before this moment get their ratings re-fetched once (switch from OMDb to MDBList).
+const RATINGS_SOURCE_SINCE = "2026-11-26T00:00:00Z";
+const REGION = (CFG.region || "US").toUpperCase();   // country for streaming availability
+const REFRESH_DAYS = 7;         // re-check details older than this
+const MAX_REFRESH_PER_OPEN = 8; // keeps API use small
+
+const API = SB_URL + "/rest/v1/watchlist";
+const HEADERS = { apikey: SB_KEY, "Content-Type": "application/json" };
+const IMG = "https://image.tmdb.org/t/p/w185";        // search result posters
+const BANNER_IMG = "https://image.tmdb.org/t/p/w780"; // scene pictures on the list
+const HERO_IMG = "https://image.tmdb.org/t/p/w1280";  // scene picture in the details panel
+const SMALL_POSTER = "https://image.tmdb.org/t/p/w92"; // tiny poster, only used to pick the title's colour
+const BACKFILL_PER_OPEN = 40;   // older titles that get their scene picture + plot per visit (TMDB only)
+const $ = (id) => document.getElementById(id);
+
+let items = [];
+let view = "list";   // "list" = To watch, "watched" = Watched history
+let f = { type: "all", lang: "", ott: "", genre: "", rating: "", year: "", sort: "added" };
+
+// ---------- helpers ----------
+function msg(text, isErr) { const m = $("msg"); m.textContent = text || ""; m.className = isErr ? "err" : ""; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fmtDate(s) { if (!s) return ""; const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function langName(code) { if (!code) return ""; try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) || code; } catch (e) { return code; } }
+function yearOf(i) { return (i.release_date || "").slice(0, 4) || i.year || ""; }
+function googleUrl(i) { return "https://www.google.com/search?q=" + encodeURIComponent(i.title + " " + yearOf(i) + " " + (i.media_type === "tv" ? "tv show" : "movie")); }
+function list(v) { return Array.isArray(v) ? v : []; }
+
+function ask(text, buttons) {          // simple in-page dialog; resolves with the chosen button's value
+  return new Promise((resolve) => {
+    $("dtext").textContent = text;
+    const box = $("dbtns"); box.textContent = "";
+    buttons.forEach((b) => {
+      const btn = el("button", b.ghost ? "ghost" : "", b.label);
+      btn.onclick = () => { $("overlay").classList.remove("open"); resolve(b.value); };
+      box.appendChild(btn);
+    });
+    $("overlay").classList.add("open");
+  });
+}
+
+// ---------- Sign-in (Supabase Auth; the session is remembered on this device and refreshed automatically) ----------
+const client = window.supabase && !CONFIG_MISSING.length ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+function showLogin(text) {
+  document.body.classList.add("signed-out");
+  $("loginMsg").textContent = text || "";
+}
+async function token() {
+  if (!client) throw new Error("sign-in unavailable");
+  const { data } = await client.auth.getSession();
+  if (!data.session) { showLogin(); throw new Error("not signed in"); }
+  return data.session.access_token;
+}
+
+// ---------- Supabase ----------
+async function sb(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, HEADERS, opts.headers, { Authorization: "Bearer " + await token() });
+  const res = await fetch(API + (path || ""), Object.assign({}, opts, { headers }));
+  if (res.status === 401) { showLogin("Please sign in again."); throw new Error("not signed in"); }
+  if (!res.ok) throw new Error("Server said " + res.status);
+  return res.status === 204 ? null : res.json();
+}
+const patch = (id, body) => sb("?id=eq." + id, { method: "PATCH", body: JSON.stringify(body) });
+
+// ---------- TMDB / OMDb ----------
+async function tmdb(path, params) {
+  const u = new URL("https://api.themoviedb.org/3" + path);
+  u.searchParams.set("api_key", TMDB_KEY); u.searchParams.set("language", "en-US");
+  Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u); if (!r.ok) throw new Error("TMDB said " + r.status);
+  return r.json();
+}
+async function fetchDetails(tmdbId, type) {
+  const d = await tmdb("/" + type + "/" + tmdbId, { append_to_response: "external_ids,watch/providers" });
+  const imdb = (d.external_ids && d.external_ids.imdb_id) || d.imdb_id || null;
+  const region = d["watch/providers"] && d["watch/providers"].results && d["watch/providers"].results[REGION];
+  const out = {
+    title: d.title || d.name,
+    release_date: d.release_date || d.first_air_date || null,
+    original_language: d.original_language || null,
+    genres: list(d.genres).map((g) => g.name),
+    poster_path: d.poster_path || null,
+    backdrop_path: d.backdrop_path || "",   // "" = looked up, TMDB has none (null = not looked up yet)
+    overview: d.overview || "",
+    imdb_id: imdb,
+    providers: region ? list(region.flatrate).map((p) => p.provider_name) : [],
+    details_updated_at: new Date().toISOString()
+  };
+  // Ratings from MDBList (IMDb + Rotten Tomatoes). Optional: if it fails or has no score, the rating is simply not shown.
+  if (MDBLIST_KEY) try {
+    const route = imdb ? "imdb/" + (type === "tv" ? "show" : "movie") + "/" + imdb
+                       : "tmdb/" + (type === "tv" ? "show" : "movie") + "/" + tmdbId;
+    const r = await fetch("https://api.mdblist.com/" + route + "?apikey=" + MDBLIST_KEY);
+    if (r.ok) {
+      const m = await r.json();
+      const val = (src) => { const x = list(m.ratings).find((y) => y.source === src); return x && typeof x.value === "number" && x.value > 0 ? x.value : null; };
+      const im = val("imdb"), rt = val("tomatoes");
+      if (im !== null) out.imdb_rating = im.toFixed(1);
+      if (rt !== null) out.rt_rating = Math.round(rt) + "%";
+    }
+  } catch (e) { /* ratings are optional */ }
+  return out;
+}
+
+// ---------- load + render ----------
+let loaded = false;   // true once the list has loaded, so duplicates can be checked
+async function load() {
+  try { items = await sb("?select=*&order=created_at.desc"); loaded = true; msg(""); }
+  catch (e) { msg("Couldn't load the list (" + e.message + "). Check your connection.", true); }
+  render();
+  refreshOld();
+}
+
+function onList(i) { return !i.removed && !i.watched; }       // To watch: not removed and not marked watched
+function wasWatched(i) { return !!(i.watched || (i.removed && i.watched_at)); }   // Watched: marked watched, or removed after an earlier watch (not titles re-added to the list)
+function active() { return items.filter(view === "watched" ? wasWatched : onList); }
+
+function applyFilters(rows) {
+  return rows.filter((i) => {
+    if (f.type !== "all" && i.media_type !== f.type) return false;
+    if (f.lang && langName(i.original_language) !== f.lang) return false;
+    if (f.ott && !list(i.providers).includes(f.ott)) return false;
+    if (f.genre && !list(i.genres).includes(f.genre)) return false;
+    if (f.rating && !(parseFloat(i.imdb_rating) >= parseFloat(f.rating))) return false;
+    if (f.year && yearOf(i) !== f.year) return false;
+    return true;
+  });
+}
+function sortRows(rows) {
+  const r = rows.slice();
+  if (f.sort === "release") r.sort((a, b) => (b.release_date || "").localeCompare(a.release_date || ""));
+  else if (f.sort === "rating") r.sort((a, b) => (parseFloat(b.imdb_rating) || 0) - (parseFloat(a.imdb_rating) || 0));
+  else if (f.sort === "title") r.sort((a, b) => a.title.localeCompare(b.title));
+  else if (view === "watched") r.sort((a, b) => (b.watched_at || "").localeCompare(a.watched_at || ""));   // newest watched first
+  return r; // "added" keeps the newest-first order from the server
+}
+
+function buildFilters() {
+  const rows = active(), box = $("filters"); box.textContent = "";
+  const uniq = (fn) => [...new Set(rows.flatMap(fn).filter(Boolean))].sort();
+  const make = (key, label, opts) => {
+    if (!opts.length) return;                       // nothing available -> don't show it
+    const s = el("select");
+    s.appendChild(new Option(label, ""));
+    opts.forEach((o) => s.appendChild(new Option(o.label || o, o.value || o)));
+    s.value = opts.some((o) => (o.value || o) === f[key]) ? f[key] : "";
+    f[key] = s.value;
+    s.onchange = () => { f[key] = s.value; render(false); };
+    box.appendChild(s);
+  };
+  make("lang", "Any language", uniq((i) => [langName(i.original_language)]));
+  make("ott", "Any streaming service", uniq((i) => list(i.providers)));
+  make("genre", "Any genre", uniq((i) => list(i.genres)));
+  make("year", "Any year", uniq((i) => [yearOf(i)]).reverse());
+  if (rows.some((i) => parseFloat(i.imdb_rating)))
+    make("rating", "Any IMDb rating", [{ label: "IMDb 6+", value: "6" }, { label: "IMDb 7+", value: "7" }, { label: "IMDb 8+", value: "8" }]);
+  const s = el("select");
+  [["added", view === "watched" ? "Sort: recently watched" : "Sort: recently added"], ["release", "Sort: release date"], ["rating", "Sort: IMDb rating"], ["title", "Sort: title A–Z"]]
+    .forEach(([v, l]) => s.appendChild(new Option(l, v)));
+  s.value = f.sort; s.onchange = () => { f.sort = s.value; render(false); };
+  box.appendChild(s);
+}
+
+// ---------- title colour (picked from the poster; neutral if it can't be read) ----------
+const colorCache = (() => { try { return JSON.parse(localStorage.getItem("wl-colors") || "{}"); } catch (e) { return {}; } })();
+function hsl2rgb(h, s, l) {
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0), f(8), f(4)].map((v) => Math.round(v * 255));
+}
+function lum(rgb) { const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function pickColor(data) {
+  const bins = new Array(24).fill(0), hues = new Array(24).fill(0), sats = new Array(24).fill(0);
+  for (let k = 0; k < data.length; k += 4) {
+    const r = data[k] / 255, g = data[k + 1] / 255, b = data[k + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (d < 0.08 || l < 0.12 || l > 0.9) continue;            // skip greys, near-black and near-white
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const bin = Math.floor(h / 15); bins[bin] += sat; hues[bin] += h * sat; sats[bin] += sat * sat;
+  }
+  let best = -1, w = 0; bins.forEach((v, n) => { if (v > w) { w = v; best = n; } });
+  if (best < 0 || w < 3) return null;                          // poster is mostly grey: keep neutral
+  const h = hues[best] / w, sat = Math.min(0.75, Math.max(0.35, sats[best] / w));
+  for (let l = 0.42; l >= 0.14; l -= 0.02) {                   // darken until white text on it is easy to read (4.5:1)
+    const rgb = hsl2rgb(h, sat, l);
+    if (1.05 / (lum(rgb) + 0.05) >= 4.5) return "rgb(" + rgb.join(",") + ")";
+  }
+  return null;
+}
+function posterColor(path) {
+  if (!path) return Promise.resolve(null);
+  if (path in colorCache) return Promise.resolve(colorCache[path]);
+  return new Promise((resolve) => {
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => {
+      let c = null;
+      try { const cv = document.createElement("canvas"); cv.width = 24; cv.height = 36; const x = cv.getContext("2d"); x.drawImage(im, 0, 0, 24, 36); c = pickColor(x.getImageData(0, 0, 24, 36).data); }
+      catch (e) { resolve(null); return; }                     // picture couldn't be read: neutral colour, try again next visit
+      colorCache[path] = c; try { localStorage.setItem("wl-colors", JSON.stringify(colorCache)); } catch (e) {}
+      resolve(c);
+    };
+    im.onerror = () => resolve(null);
+    im.src = SMALL_POSTER + path;
+  });
+}
+function tint(node, i) { posterColor(i.poster_path).then((c) => { if (c) node.style.setProperty("--acc", c); }); }
+
+// ---------- list banners ----------
+function picture(i, base) {   // scene picture, else the poster, else nothing (the title's colour shows)
+  const p = i.backdrop_path || i.poster_path;
+  if (!p) return null;
+  const im = el("img"); im.src = (i.backdrop_path ? base : BANNER_IMG) + p; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
+  return im;
+}
+function nameEl(i) {
+  const n = el("span", "name", i.title);
+  if (yearOf(i)) { n.append(" "); n.appendChild(el("span", "yr", yearOf(i))); }
+  return n;
+}
+function scoreText(i) { return [i.imdb_rating ? "IMDb " + i.imdb_rating : "", i.rt_rating ? "RT " + i.rt_rating : ""].filter(Boolean); }
+
+function banner(i) {
+  const b = el("button", "bn"); b.type = "button"; b.dataset.id = i.id;
+  b.setAttribute("aria-label", "Open " + i.title + (yearOf(i) ? " (" + yearOf(i) + ")" : ""));
+  const im = picture(i, BANNER_IMG); if (im) b.appendChild(im);
+  b.appendChild(el("span", "shade"));
+  b.appendChild(el("span", "sheen"));
+  b.appendChild(el("span", "tag lbl", i.media_type === "tv" ? "TV" : "FILM"));
+  const sc = el("span", "tag scores"); scoreText(i).forEach((t) => sc.appendChild(el("span", "", t))); b.appendChild(sc);
+  const bot = el("span", "bot");
+  bot.appendChild(nameEl(i));
+  const more = el("span", "more"), mi = el("span"); more.appendChild(mi);
+  if (list(i.genres).length) { const g = el("span", "gen"); list(i.genres).slice(0, 3).forEach((x) => g.appendChild(el("span", "", x))); mi.appendChild(g); }
+  if (i.overview) mi.appendChild(el("span", "plot", i.overview));
+  bot.appendChild(more);
+  b.appendChild(bot);
+  b.onclick = () => openDetail(i, { from: b });
+  // Mac: the card tilts toward the pointer and the light sheen follows it
+  b.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    b.style.setProperty("--ry", ((x - .5) * 12).toFixed(2) + "deg"); b.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg");
+    b.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); b.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+  });
+  b.addEventListener("pointerleave", () => { b.style.setProperty("--rx", "0deg"); b.style.setProperty("--ry", "0deg"); });
+  // iPhone: the card presses in under the finger
+  b.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && isPhone()) b.classList.add("pressed"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, () => b.classList.remove("pressed")));
+  b.addEventListener("touchmove", () => b.classList.remove("pressed"), { passive: true });
+  tint(b, i);
+  return b;
+}
+
+// ---------- motion (transform/opacity only, so it stays smooth at 60 fps) ----------
+const isPhone = () => window.matchMedia("(max-width: 699px)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const cardOf = (i) => $("grid").querySelector('.bn[data-id="' + i.id + '"]');
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*/";
+function decodeText(node, ms) {   // the title scrambles, then settles letter by letter
+  if (!node) return;
+  const txt = node.textContent, t0 = performance.now();
+  const step = (now) => {
+    const k = Math.floor(Math.max(0, Math.min(1, (now - t0) / ms)) * txt.length);
+    node.textContent = txt.slice(0, k) + [...txt.slice(k)].map((ch) => ch === " " ? " " : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]).join("");
+    if (k < txt.length) requestAnimationFrame(step); else node.textContent = txt;
+  };
+  requestAnimationFrame(step);
+}
+function enter(b, delay) {   // glitch on the picture + decode on the title
+  b.classList.add("e-hide");
+  setTimeout(() => {
+    if (!b.isConnected) return;
+    const im = b.querySelector("img");
+    const layers = [];
+    if (im) ["gr", "gc"].forEach((c) => { const g = el("span", c); g.style.backgroundImage = 'url("' + im.src + '")'; b.insertBefore(g, im.nextSibling); layers.push(g); });
+    const sc = el("span", "scan"); b.insertBefore(sc, b.querySelector(".shade")); layers.push(sc);
+    b.classList.remove("e-hide"); b.classList.add("e-glitch");
+    decodeText(b.querySelector(".name").firstChild, 750);
+    setTimeout(() => { b.classList.remove("e-glitch"); layers.forEach((n) => n.remove()); }, 760);
+  }, delay);
+}
+function cascade() { [...$("grid").children].slice(0, 12).forEach((b, n) => enter(b, n * 90)); }
+function cardSweep(b, ms) {   // a light sweeps left to right across the card, tinted with the poster colour
+  setTimeout(() => {
+    if (!b.isConnected) return;
+    const w = el("span", "csweep"); w.appendChild(el("i")); b.insertBefore(w, b.querySelector(".tag"));
+    setTimeout(() => w.remove(), 1550);
+  }, ms);
+}
+function pixelOut(b) {   // the card breaks into bigger and bigger pixels, then fades
+  return new Promise((done) => {
+    b.style.pointerEvents = "none";
+    const im = b.querySelector("img"), r = b.getBoundingClientRect();
+    b.querySelectorAll(".bot, .tag").forEach((n) => { n.style.transition = "opacity .25s"; n.style.opacity = 0; });
+    const W = 320, H = Math.max(1, Math.round(W * r.height / Math.max(1, r.width)));
+    let c = null, g = null, tmp = null, tg = null, sx = 0, sy = 0, sw = 0, sh = 0;
+    if (im && im.complete && im.naturalWidth) {
+      c = el("canvas", "px"); c.width = W; c.height = H; b.insertBefore(c, b.querySelector(".shade"));
+      g = c.getContext("2d"); tmp = document.createElement("canvas"); tg = tmp.getContext("2d");
+      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight); sw = W / k; sh = H / k; sx = (im.naturalWidth - sw) / 2; sy = (im.naturalHeight - sh) / 2;
+    }
+    const sizes = [2, 4, 8, 14, 24, 40, 64], ms = 620, t0 = performance.now();
+    const step = (now) => {
+      const p = Math.max(0, Math.min(1, (now - t0) / ms));
+      if (c) {
+        const s = sizes[Math.min(sizes.length - 1, Math.floor(p * sizes.length))];
+        tmp.width = Math.ceil(W / s); tmp.height = Math.ceil(H / s);
+        try { tg.drawImage(im, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, H); g.drawImage(tmp, 0, 0, W, H); } catch (e) { c.remove(); c = null; }
+      }
+      if (p > .55) b.style.opacity = String(1 - (p - .55) / .45);
+      if (p < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+function leave(b) { return new Promise((done) => { if (!b) return done(); b.classList.add("leaving"); setTimeout(done, 430); }); }
+// re-draws the list; cards that stay glide from their old spot to the new one
+function flipRender(after) {
+  const before = new Map([...$("grid").children].map((c) => [c.dataset.id, c.getBoundingClientRect()]));
+  render();
+  [...$("grid").children].forEach((c) => {
+    const a = before.get(c.dataset.id); if (!a) return;
+    const n = c.getBoundingClientRect(), dx = a.left - n.left, dy = a.top - n.top;
+    if (!dx && !dy) return;
+    c.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(.34,1.45,.64,1)" });
+  });
+  if (after) after();
+}
+function fadeBack(i) { const b = cardOf(i); if (b) b.classList.add("e-fade"); }   // Undo: the card fades back in
+function addedFx(i) {   // a new title arrives: Mac slams it in, iPhone glitches it in; then the light sweep
+  const b = cardOf(i); if (!b) return;
+  b.scrollIntoView({ block: "nearest" });
+  if (!isPhone()) b.classList.add("slam");
+  enter(b, 0);
+  cardSweep(b, isPhone() ? 720 : 650);
+  setTimeout(() => b.classList.remove("slam"), 700);
+}
+// parallax: the picture drifts slower than the list as you scroll
+let pxQueued = false;
+function parallax() {
+  pxQueued = false;
+  const H = window.innerHeight;
+  $("grid").querySelectorAll(".bn").forEach((b) => {
+    const r = b.getBoundingClientRect(); if (r.bottom < -50 || r.top > H + 50) return;
+    b.style.setProperty("--py", (((r.top + r.height / 2) - H / 2) / H * -80).toFixed(1) + "px");
+  });
+}
+window.addEventListener("scroll", () => { if (!pxQueued) { pxQueued = true; requestAnimationFrame(parallax); } }, { passive: true });
+window.addEventListener("resize", () => { parallax(); placePill(); });
+function dropIn(nodes) {   // filters drop down, options fade in one after another
+  nodes.forEach((n, k) => n.animate([{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }],
+    { duration: 380, delay: k * 30, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+}
+
+// ---------- details panel ----------
+let openItem = null;
+function link(text, href) { const a = el("a", "", text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; }
+// ---------- screens inside the details panel: a title, or an actor; Back returns to the earlier one ----------
+let navStack = [], screen = null;
+const ICON_BACK = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const ICON_X = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function closeBar(p, plain) {   // Close (or Back when there is an earlier screen); Mac also keeps an X to close everything
+  const back = navStack.length > 0;
+  const x = el("button"); x.id = "close"; x.type = "button"; x.setAttribute("aria-label", back ? "Back" : "Close details");
+  x.innerHTML = back || isPhone() ? ICON_BACK : ICON_X;
+  x.onclick = () => back ? goBack() : closeDetail();
+  const cb = el("div", "closebar" + (plain ? " xbar" : "")); cb.appendChild(x);
+  if (back && !isPhone()) { const c = el("button"); c.id = "closeAll"; c.type = "button"; c.setAttribute("aria-label", "Close details"); c.innerHTML = ICON_X; c.onclick = () => closeDetail(); cb.appendChild(c); }
+  p.appendChild(cb);   // stays in view while the details scroll
+  return x;
+}
+function pushScreen() {
+  const p = $("panel"); if (!screen) return;
+  screen.scroll = p.scrollTop;
+  navStack.push(screen);
+}
+function goBack() {
+  const s = navStack.pop();
+  if (!s) { closeDetail(); return; }
+  if (s.kind === "title") openDetail(s.i, Object.assign({}, s.opt, { nav: true, dir: -1, scroll: s.scroll }));
+  else renderPerson(s, -1);
+}
+function slideFx(dir) {   // the new screen slides in from the side it comes from
+  [...$("panel").children].forEach((n) => { if (n.classList.contains("closebar")) return;
+    n.animate([{ opacity: 0, transform: "translateX(" + (dir * 36) + "px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+}
+function openDetail(i, opt = {}) {
+  if (closing) return;
+  if (!opt.nav) navStack = [];
+  openItem = i; screen = { kind: "title", i, opt };
+  const p = $("panel"); p.textContent = ""; p.style.removeProperty("--acc");
+  p.setAttribute("aria-label", i.title);
+  const hero = el("div", "hero");
+  const im = picture(i, HERO_IMG); if (im) { im.loading = "eager"; hero.appendChild(im); }
+  hero.appendChild(el("div", "shade"));
+  const x = closeBar(p);
+  const t = el("div", "txt");
+  t.appendChild(el("div", "lbl2", i.media_type === "tv" ? "TV" : "FILM"));
+  t.appendChild(el("div", "name", i.title));
+  if (yearOf(i)) t.appendChild(el("div", "sub", yearOf(i)));
+  if (i.imdb_rating || i.rt_rating) {
+    const sc = el("div", "sc");
+    if (i.imdb_rating) { const s = el("span"); s.appendChild(el("b", "", i.imdb_rating + "/10")); s.appendChild(el("small", "", "IMDb")); sc.appendChild(s); }
+    if (i.rt_rating) { const s = el("span"); s.appendChild(el("b", "", i.rt_rating)); s.appendChild(el("small", "", "Rotten Tomatoes")); sc.appendChild(s); }
+    t.appendChild(sc);
+  }
+  hero.appendChild(t); p.appendChild(hero);
+
+  const body = el("div", "pbody");
+  const btns = el("div", "pbtns");
+  if (opt.preview) {   // a search result: nothing is saved until Add
+    const ex = existingOf(opt.preview);
+    const a = el("button", "main", ex && onList(ex) ? "On list" : "Add to list"); a.type = "button"; a.disabled = !!(ex && onList(ex));
+    a.onclick = () => { closeDetail(); afterClose(() => addResult(opt.preview, true, opt.details)); };
+    const c = el("button", "ghost", "Close"); c.type = "button"; c.onclick = () => closeDetail();
+    btns.append(a, c);
+  } else if (view === "watched") {
+    if (!onList(i)) { const a = el("button", "main", "Add to list again"); a.type = "button"; a.onclick = () => { closeDetail(); afterClose(() => addAgain(i)); }; btns.appendChild(a); }
+    const n = el("button", "ghost", "Remove from Watched"); n.type = "button"; n.onclick = () => { closeDetail(); afterClose(() => removeFromWatched(i)); }; btns.appendChild(n);
+  } else {
+    const w = el("button", "main", "Mark watched"); w.type = "button"; w.onclick = () => { closeDetail(); afterClose(() => markWatched(i)); };
+    const rm = el("button", "ghost rm", "Remove"); rm.type = "button";
+    rm.onclick = () => {
+      if (!rm.classList.contains("sure")) { rm.classList.add("sure"); rm.textContent = "Tap again to remove"; setTimeout(() => { rm.classList.remove("sure"); rm.textContent = "Remove"; }, 3000); }
+      else { closeDetail(); afterClose(() => removeItem(i)); }
+    };
+    btns.append(w, rm);
+  }
+  body.appendChild(btns);
+  if (i.overview) { const s = el("section"); s.appendChild(el("h2", "", "ABOUT")); s.appendChild(el("p", "", i.overview)); body.appendChild(s); }
+  const facts = el("section", "facts");
+  [["Released", fmtDate(i.release_date)], ["Language", langName(i.original_language)], ["Genres", list(i.genres).join(", ")], ["Type", i.media_type === "tv" ? "TV show" : "Movie"]]
+    .forEach(([k, v]) => { if (v) { facts.appendChild(el("div", "k", k)); facts.appendChild(el("div", "", v)); } });
+  body.appendChild(facts);
+  addPeople(i, facts, body, opt);   // Cast sits below the details, above Where to watch
+  if ((opt.preview || view !== "watched") && list(i.providers).length) {   // Where to watch sits below the details
+    const s = el("section"); s.appendChild(el("h2", "", "WHERE TO WATCH"));
+    const o = el("div", "ott"); list(i.providers).forEach((x) => o.appendChild(el("span", "", x))); s.appendChild(o); body.appendChild(s);
+  }
+  const links = el("div", "links");
+  links.appendChild(link("Google ↗", googleUrl(i)));
+  if (i.imdb_id) links.appendChild(link("IMDb ↗", "https://www.imdb.com/title/" + i.imdb_id + "/"));
+  if (i.rt_rating) links.appendChild(link("Rotten Tomatoes ↗", "https://www.rottentomatoes.com/search?search=" + encodeURIComponent(i.title)));
+  body.appendChild(links);
+  p.appendChild(body);
+  tint(p, i);
+  if (opt.nav) {   // moving between screens: the panel is already open
+    p.scrollTop = opt.scroll || 0;
+    slideFx(opt.dir || 1); x.focus({ preventScroll: true });
+    return;
+  }
+  const d = $("detail"); d.classList.remove("closing", "expand", "pop"); p.style.transform = "";
+  d.classList.add("open"); document.body.classList.add("locked");
+  p.scrollTop = 0;   // set after it is visible (Safari ignores it while hidden), so details always open at the top
+  if (isPhone()) { if (opt.from && opt.from.isConnected) expandOpen(opt.from); }
+  else popOpen(opt.from && opt.from.isConnected ? opt.from : null);
+  x.focus({ preventScroll: true });
+}
+// ---------- director + cast (loaded from TMDB when a title is opened; nothing is saved) ----------
+const peopleCache = {};
+async function loadPeople(i) {
+  const key = i.media_type + i.tmdb_id;
+  if (!peopleCache[key]) peopleCache[key] = (async () => {
+    const pick = (cast) => list(cast).slice(0, 10).map((c) => ({ id: c.id, name: c.name, role: c.character || (list(c.roles)[0] || {}).character || "", photo: c.profile_path }));
+    if (i.media_type === "movie") {
+      const c = await tmdb("/movie/" + i.tmdb_id + "/credits");
+      return { leadLabel: "Director", lead: list(c.crew).filter((x) => x.job === "Director").map((x) => x.name), cast: pick(c.cast) };
+    }
+    // TV: cast of the latest season that has aired; if that has none, the main cast across all seasons
+    const d = await tmdb("/tv/" + i.tmdb_id, { append_to_response: "aggregate_credits" });
+    const today = new Date().toISOString().slice(0, 10);
+    const aired = list(d.seasons).filter((x) => x.season_number > 0 && x.air_date && x.air_date <= today);
+    let cast = [], season = null;
+    if (aired.length) {
+      season = aired[aired.length - 1].season_number;
+      try { cast = pick((await tmdb("/tv/" + i.tmdb_id + "/season/" + season + "/credits")).cast); } catch (e) { cast = []; }
+    }
+    if (!cast.length) { cast = pick(d.aggregate_credits && d.aggregate_credits.cast); season = null; }
+    return { leadLabel: "Created by", lead: list(d.created_by).map((x) => x.name), cast, season };
+  })().catch((e) => { delete peopleCache[key]; throw e; });
+  return peopleCache[key];
+}
+function initials(name) { return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase(); }
+function addPeople(i, facts, body, opt = {}) {   // the cast is always shown: heading + photos in a row
+  if (!i.tmdb_id || !i.media_type) return;
+  const sec = el("section", "cast"); sec.appendChild(el("h2", "", "CAST"));
+  const row = el("div", "castRow"); row.appendChild(el("div", "castMsg", "Loading cast…"));
+  sec.appendChild(row); body.appendChild(sec);
+  const me = i, back = opt.dir === -1;
+  loadPeople(i).then((p) => {
+    if (openItem !== me) return;
+    if (p.lead.length) { facts.appendChild(el("div", "k", p.leadLabel)); facts.appendChild(el("div", "", p.lead.join(", "))); }
+    if (!p.cast.length) { sec.remove(); return; }
+    row.textContent = "";
+    if (p.season) row.appendChild(el("div", "castMsg", "Season " + p.season));
+    const strip = el("div", "strip");
+    p.cast.forEach((c, n) => {
+      const card = el("button", "person"); card.type = "button";
+      card.setAttribute("aria-label", "See titles with " + c.name);
+      card.onclick = () => openPerson(c);   // the actor's films and TV shows
+      if (c.photo) { const im = el("img"); im.src = IMG + c.photo; im.alt = ""; im.loading = "lazy"; card.appendChild(im); }
+      else card.appendChild(el("div", "noface", initials(c.name)));
+      card.appendChild(el("div", "pname", c.name));
+      if (c.role) card.appendChild(el("div", "prole", c.role));
+      strip.appendChild(card);
+    });
+    row.appendChild(strip);
+    if (opt.scroll) $("panel").scrollTop = opt.scroll;   // coming back: same spot once the cast is in
+  }).catch(() => { if (openItem === me) { row.textContent = ""; row.appendChild(el("div", "castMsg", "Couldn't load the cast. Try again later.")); } });
+}
+// ---------- actor screen: their films and TV shows from TMDB (loaded when opened; nothing is saved) ----------
+const PERSON_FIRST = 20, PERSON_MORE = 10;
+const SELF_ROLE = /\b(himself|herself|themselves|themself|self)\b/i;   // talk/award show and documentary appearances as themselves
+const HIDDEN_GENRES = [10767, 10763];   // TMDB TV genres: Talk, News
+const personCache = {};
+function loadPerson(id) {
+  if (!personCache[id]) personCache[id] = tmdb("/person/" + id, { append_to_response: "combined_credits" })
+    .then(personTitles).catch((e) => { delete personCache[id]; throw e; });
+  return personCache[id];
+}
+// one entry per title (an actor can have several roles in one title), split into films and TV
+function personTitles(d) {
+  const today = new Date().toISOString().slice(0, 10), seen = new Map();
+  list(d.combined_credits && d.combined_credits.cast).forEach((c) => {
+    if (c.adult || (c.media_type !== "movie" && c.media_type !== "tv")) return;
+    if (SELF_ROLE.test(c.character || "") || list(c.genre_ids).some((g) => HIDDEN_GENRES.includes(g))) return;
+    const key = c.media_type + c.id, role = (c.character || "").trim(), ex = seen.get(key);
+    if (ex) { if (role && !ex.roles.includes(role)) ex.roles.push(role); return; }
+    const date = c.media_type === "tv" ? (c.first_air_date || "") : (c.release_date || "");
+    seen.set(key, { r: { id: c.id, media_type: c.media_type, title: c.title || c.name || "Untitled", name: c.title || c.name, poster_path: c.poster_path },
+      roles: role ? [role] : [], date, year: date.slice(0, 4), upcoming: !date || date > today, pop: c.popularity || 0, votes: c.vote_count || 0 });
+  });
+  const all = [...seen.values()];
+  return { name: d.name || "", photo: d.profile_path || null, bio: (d.biography || "").trim(), dept: d.known_for_department || "",
+           movie: all.filter((t) => t.r.media_type === "movie"), tv: all.filter((t) => t.r.media_type === "tv") };
+}
+function sortTitles(rows, how) {
+  const by = how === "pop"
+    ? (a, b) => b.pop - a.pop || b.votes - a.votes
+    : (a, b) => (!a.date !== !b.date) ? (a.date ? 1 : -1) : (b.date.localeCompare(a.date) || b.pop - a.pop);   // no date yet (upcoming) first, then newest
+  return rows.slice().sort(by);
+}
+function openPerson(c) {
+  if (!c.id || closing) return;
+  pushScreen();
+  renderPerson({ kind: "person", id: c.id, name: c.name, photo: c.photo, cat: null, sort: "new", shown: { movie: PERSON_FIRST, tv: PERSON_FIRST }, scroll: 0 }, 1);
+}
+function addState(btn, r) {   // same Add button as search: On list (greyed) or Add
+  const ex = existingOf(r), on = !!(ex && onList(ex));
+  btn.textContent = on ? "On list" : "Add"; btn.disabled = on;
+  btn.setAttribute("aria-label", on ? r.title + " is on your list" : "Add " + r.title);
+}
+function refreshPersonButtons() {
+  if (!screen || screen.kind !== "person") return;
+  $("panel").querySelectorAll(".plist .addBtn").forEach((b) => { if (b._r && !b._busy) addState(b, b._r); });
+}
+function renderPerson(s, dir) {
+  screen = s; openItem = s;
+  const p = $("panel"); p.textContent = ""; p.style.removeProperty("--acc");
+  p.setAttribute("aria-label", s.name);
+  const x = closeBar(p, true);
+  const head = el("div", "phead");
+  if (s.photo) { const im = el("img"); im.src = IMG + s.photo; im.alt = ""; head.appendChild(im); }
+  else head.appendChild(el("div", "noface", initials(s.name)));
+  const nm = el("div"); nm.appendChild(el("div", "name", s.name)); const dept = el("div", "dept"); nm.appendChild(dept); head.appendChild(nm);
+  p.appendChild(head);
+  const body = el("div", "pbody");
+  const bio = el("section", "bio"); bio.hidden = true; body.appendChild(bio);
+  const sec = el("section"); const ctl = el("div", "pctl"), status = el("div", "pmsg", "Loading titles…"), lst = el("div", "plist"), foot = el("div", "pfoot");
+  sec.append(ctl, status, lst, foot); body.appendChild(sec);
+  p.appendChild(body);
+  p.scrollTop = 0; slideFx(dir); x.focus({ preventScroll: true });
+
+  const draw = (data, animate) => {
+    if (screen !== s) return;
+    if (!s.cat) s.cat = data.tv.length > data.movie.length ? "tv" : "movie";   // opens on whichever has more
+    ctl.textContent = ""; lst.textContent = ""; foot.textContent = "";
+    if (!data.movie.length && !data.tv.length) { status.className = "pmsg"; status.textContent = "No films or TV shows found for " + s.name + "."; return; }
+    status.textContent = ""; status.className = "pmsg";
+    const seg = (opts, cur, onPick) => {
+      const g = el("div", "seg");
+      opts.forEach(([v, label, n]) => {
+        const b = el("button", v === cur ? "on" : "", label); b.type = "button";
+        if (n != null) { b.appendChild(el("small", "", String(n))); b.disabled = !n; }
+        b.onclick = () => { if (v !== cur) onPick(v); };
+        g.appendChild(b);
+      });
+      return g;
+    };
+    ctl.append(seg([["movie", "Films", data.movie.length], ["tv", "TV", data.tv.length]], s.cat, (v) => { s.cat = v; draw(data, true); }),
+               seg([["new", "Newest"], ["pop", "Popular"]], s.sort, (v) => { s.sort = v; draw(data, true); }));
+    const rows = sortTitles(data[s.cat], s.sort), shown = Math.min(rows.length, s.shown[s.cat]);
+    rows.slice(0, shown).forEach((t, n) => lst.appendChild(personRow(t, s, animate ? n : -1)));
+    if (shown < rows.length) {
+      const more = el("button", "ghost", "Show more"); more.type = "button";
+      more.onclick = () => {
+        const from = lst.children.length; s.shown[s.cat] = from + PERSON_MORE; const to = Math.min(rows.length, s.shown[s.cat]);
+        rows.slice(from, to).forEach((t, n) => lst.appendChild(personRow(t, s, n)));
+        if (to >= rows.length) more.remove();
+        foot.lastChild.textContent = to + " of " + rows.length;
+      };
+      foot.appendChild(more);
+    }
+    foot.appendChild(el("small", "", shown + " of " + rows.length));
+  };
+  loadPerson(s.id).then((data) => {
+    if (screen !== s) return;
+    if (data.dept) dept.textContent = data.dept;
+    if (data.bio) {
+      bio.hidden = false; bio.appendChild(el("h2", "", "BIO"));
+      const txt = el("p", "clamp", data.bio); bio.appendChild(txt);
+      requestAnimationFrame(() => {   // "More" only when the bio is longer than 3 lines
+        if (txt.scrollHeight <= txt.clientHeight + 2) { txt.classList.remove("clamp"); return; }
+        const m = el("button", "moreBtn", "More"); m.type = "button"; m.setAttribute("aria-expanded", "false");
+        m.onclick = () => { const open = txt.classList.toggle("clamp"); m.textContent = open ? "More" : "Less"; m.setAttribute("aria-expanded", String(!open)); };
+        bio.appendChild(m);
+      });
+    }
+    draw(data, dir > 0 && !s.scroll);
+    if (s.scroll) p.scrollTop = s.scroll;   // coming back: where you were
+  }).catch(() => {
+    if (screen !== s) return;
+    status.className = "pmsg err"; status.textContent = "Couldn't load " + s.name + "'s titles. Check your connection and try again.";
+    const again = el("button", "ghost", "Try again"); again.type = "button"; again.onclick = () => renderPerson(s, 0);
+    foot.textContent = ""; foot.appendChild(again);
+  });
+}
+function personRow(t, s, n) {
+  const r = t.r, row = el("div", "res");
+  if (r.poster_path) { const im = el("img"); im.src = IMG + r.poster_path; im.alt = ""; im.loading = "lazy"; row.appendChild(im); } else row.appendChild(el("div", "noimg"));
+  const tx = el("div", "rt"), ti = el("div", "", r.title);
+  if (t.upcoming) ti.appendChild(el("span", "utag", "Upcoming"));
+  tx.appendChild(ti);
+  tx.appendChild(el("small", "", (r.media_type === "tv" ? "TV Show" : "Movie") + (t.year ? " " + t.year : "")));
+  if (t.roles.length) tx.appendChild(el("small", "role", "as " + t.roles.join(", ")));
+  const add = el("button", "main addBtn"); add.type = "button"; add._r = r; addState(add, r);
+  add.onclick = async (e) => {   // one tap adds, with Undo; watched before = the Add again? question
+    e.stopPropagation(); add._busy = true; add.disabled = true; add.textContent = "Adding…";
+    const res = await addResult(r, true);
+    add._busy = false; addState(add, r);
+    if (res === "error") { add.textContent = "Try again"; add.disabled = false; }
+  };
+  row.append(tx, add);
+  row.onclick = () => personPreview(r, row, s);   // look before adding
+  if (n >= 0) row.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+    { duration: 380, delay: Math.min(n, 12) * 35, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+  return row;
+}
+async function personPreview(r, row, s) {
+  if (row._busy) return;
+  row._busy = true; row.style.opacity = ".55";
+  try {
+    const d = await fetchDetails(r.id, r.media_type);
+    if (screen !== s) return;
+    pushScreen();
+    openDetail(Object.assign({ tmdb_id: r.id, media_type: r.media_type, year: (d.release_date || "").slice(0, 4) || null }, d), { preview: r, details: d, nav: true, dir: 1 });
+  } catch (e) {
+    if (screen !== s) return;
+    const st = $("panel").querySelector(".pmsg"); if (st) { st.className = "pmsg err"; st.textContent = "Couldn't load “" + r.title + "”. Try again."; }
+  } finally { row._busy = false; row.style.opacity = ""; }
+}
+let closing = false, xp = null;
+// run something once the details have fully closed, so its animation plays on the list where you can see it
+function afterClose(fn) { const chk = () => $("detail").classList.contains("open") ? requestAnimationFrame(chk) : setTimeout(fn, 60); chk(); }
+const XEASE = "cubic-bezier(.4,0,.2,1)", XDUR = 850;
+// finger-follow: the moment in time where the eased motion reaches k, so the card tracks the finger 1:1
+const EASE_TAB = (() => { const P = [.4, 0, .2, 1], tab = [];
+  for (let n = 0; n <= 200; n++) { const u = n / 200, v = 1 - u; tab.push([3 * v * v * u * P[0] + 3 * v * u * u * P[2] + u * u * u, 3 * v * v * u * P[1] + 3 * v * u * u * P[3] + u * u * u]); }
+  return tab; })();
+function timeFor(k) {
+  for (let n = 1; n < EASE_TAB.length; n++) { const [x1, y1] = EASE_TAB[n - 1], [x2, y2] = EASE_TAB[n];
+    if (y2 >= k) { const q = y2 === y1 ? 0 : (k - y1) / (y2 - y1); return x1 + (x2 - x1) * q; } }
+  return 1;
+}
+// iPhone: the tapped card grows to fill the screen; its top edge pushes the cards above up and its bottom edge
+// pushes the cards below down, all on one timeline that a finger can scrub backwards.
+function expandOpen(b) {
+  const d = $("detail"), p = $("panel"), r = b.getBoundingClientRect(), H = window.innerHeight;
+  d.classList.add("expand");
+  const T = { duration: XDUR, easing: XEASE, fill: "both" }, anims = [];
+  const movers = [...$("grid").querySelectorAll(".bn"), $("top"), $("bar"), $("filters"), $("msg")].filter((m) => m && m !== b);
+  movers.forEach((m) => {
+    const q = m.getBoundingClientRect(); if (!q.height || q.bottom < -400 || q.top > H + 400) return;
+    const dy = q.top < r.top ? -r.top : (H - r.bottom);
+    anims.push(m.animate([{ transform: "translateY(0px)" }, { transform: "translateY(" + dy + "px)" }], T));
+  });
+  anims.push(p.animate([{ transform: "translateY(" + r.top + "px)", clipPath: "inset(0px 0px " + (H - r.height) + "px 0px)" },
+                        { transform: "translateY(0px)", clipPath: "inset(0px 0px 0px 0px)" }], T));
+  // a copy of the card rides on top of the growing screen and fades out early, so the picture hands over smoothly
+  const cl = b.cloneNode(true); cl.classList.add("xclone"); cl.classList.remove("pressed"); cl.removeAttribute("data-id");
+  cl.querySelectorAll(".csweep,.px,.gr,.gc,.scan").forEach((n) => n.remove());
+  Object.assign(cl.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", zIndex: 22, pointerEvents: "none", margin: 0 });
+  d.appendChild(cl);
+  anims.push(cl.animate([{ transform: "translateY(0px)" }, { transform: "translateY(" + (-r.top) + "px)" }], T));
+  anims.push(cl.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: XDUR, easing: "linear", fill: "both" }));
+  xp = { b, anims, cl };
+}
+// Mac: the clicked card grows into the centred window (and shrinks back into it on close).
+// With no card (a search preview) the window scales up from the middle.
+function popOpen(b) {
+  const d = $("detail"), p = $("panel"), dim = $("dim");
+  d.classList.add("pop");
+  d.classList.remove("settled");
+  const q = p.getBoundingClientRect(), anims = [], DUR = XDUR, E = XEASE;   // same timing and curve as the iPhone
+  anims.push(dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR, easing: "linear", fill: "both" }));
+  if (!b) {
+    anims.push(p.animate([{ transform: "scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.34,1.3,.64,1)", fill: "both" }));
+    xp = { b: null, anims, cl: null }; settleWhenDone(); return;
+  }
+  const r = b.getBoundingClientRect(), T = { duration: DUR, easing: E, fill: "both" };
+  // the iPhone's way: the window slides from the card while its visible area grows; nothing is scaled
+  anims.push(p.animate([
+    { transform: "translate(" + (r.left - q.left) + "px," + (r.top - q.top) + "px)", clipPath: "inset(0px " + (q.width - r.width) + "px " + (q.height - r.height) + "px 0px round 14px)" },
+    { transform: "translate(0px,0px)", clipPath: "inset(0px 0px 0px 0px round 18px)" }], T));
+  // a copy of the card rides on top and fades out early, so the picture hands over smoothly
+  const cl = b.cloneNode(true); cl.classList.add("xclone"); cl.removeAttribute("data-id");
+  cl.querySelectorAll(".csweep,.px,.gr,.gc,.scan").forEach((n) => n.remove());
+  Object.assign(cl.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", zIndex: 22, pointerEvents: "none", margin: 0, transform: "none", transformOrigin: "0 0", transition: "none" });
+  d.appendChild(cl);
+  anims.push(cl.animate([{ transform: "translate(0px,0px)" }, { transform: "translate(" + (q.left - r.left) + "px," + (q.top - r.top) + "px)" }], T));
+  anims.push(cl.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: DUR, easing: "linear", fill: "both" }));
+  xp = { b, anims, cl };
+  settleWhenDone();
+}
+function settleWhenDone() {   // add the window's shadow once it has finished opening
+  const mine = xp;
+  Promise.all(mine.anims.map((a) => a.finished)).then(() => { if (xp === mine && !closing && mine.anims[0].playbackRate > 0) $("detail").classList.add("settled"); }).catch(() => {});
+}
+function finishClose() {
+  const d = $("detail"), p = $("panel");
+  d.classList.remove("open", "closing", "expand", "pop", "settled"); p.style.transform = ""; closing = false; navStack = []; screen = null; openItem = null;
+  document.body.classList.remove("locked");
+  if (xp) { xp.anims.forEach((a) => a.cancel()); if (xp.cl) xp.cl.remove(); xp = null; }
+}
+function playX(dir) {   // 1 = finish opening, -1 = close back into the card
+  if (!xp || !xp.anims.length) return false;
+  if (dir < 0) closing = true;
+  let n = xp.anims.length;
+  xp.anims.forEach((a) => { a.playbackRate = dir; a.onfinish = () => { if (--n === 0 && dir < 0) finishClose(); }; a.play(); });
+  return true;
+}
+function closeDetail() {
+  const d = $("detail"), p = $("panel");
+  if (!d.classList.contains("open") || closing) return;
+  openItem = null; navStack = []; screen = null;
+  if ((d.classList.contains("expand") || d.classList.contains("pop")) && xp && xp.anims.length && (!xp.b || xp.b.isConnected)) {
+    d.classList.remove("settled"); p.scrollTop = 0;
+    playX(-1); return;
+  }
+  closing = true; d.classList.add("closing"); setTimeout(finishClose, 420);   // slides out
+}
+$("dim").onclick = () => closeDetail();
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !openItem || $("overlay").classList.contains("open")) return;
+  if (navStack.length) goBack(); else closeDetail();   // Escape steps back one screen first
+});
+// iPhone gestures on the details screen:
+//   drag right (starting anywhere in the left 60%) = back, the list shows behind;
+//   at the top, pull down = the opening plays backwards under the finger
+(function () {
+  const p = $("panel"); let g = null;
+  const start = (x, y, target) => {
+    if (!isPhone() || closing || !$("detail").classList.contains("open") || target.closest(".strip")) return;
+    g = { sx: x, sy: y, t0: performance.now(), top: p.scrollTop <= 0, mode: null, dx: 0, dy: 0 };
+  };
+  const move = (x, y, ev) => {
+    if (!g) return;
+    const mx = x - g.sx, my = y - g.sy;
+    if (!g.mode) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      if (mx > 0 && Math.abs(mx) > Math.abs(my) * 1.2 && g.sx < window.innerWidth * .6) g.mode = "swipe";
+      else if (my > 0 && g.top && Math.abs(my) > Math.abs(mx)) g.mode = "pull";
+      else { g = null; return; }
+      if (g.mode === "swipe" && xp) { xp.anims.forEach((a) => a.cancel()); if (xp.cl) xp.cl.remove(); xp.anims = []; }
+      if (g.mode === "pull" && xp) xp.anims.forEach((a) => a.pause());
+    }
+    if (ev && ev.cancelable) ev.preventDefault();
+    if (g.mode === "swipe") { g.dx = Math.max(0, mx); p.style.transform = "translateX(" + g.dx + "px)"; }
+    else {
+      g.dy = Math.max(0, my);
+      if (xp && xp.anims.length) { const tm = timeFor(Math.max(0, Math.min(1, 1 - g.dy / (window.innerHeight * .55)))) * XDUR; xp.anims.forEach((a) => { a.currentTime = tm; }); }
+      else p.style.transform = "translateY(" + (g.dy * .7) + "px)";
+    }
+  };
+  const end = () => {
+    if (!g || !g.mode) { g = null; return; }
+    const m = g, ms = performance.now() - m.t0; g = null;
+    if (m.mode === "swipe") {
+      if (navStack.length && (m.dx > window.innerWidth * .25 || (m.dx / ms > .45 && m.dx > 30))) {   // back to the earlier screen
+        p.animate([{ transform: "translateX(" + m.dx + "px)" }, { transform: "none" }], { duration: 260, easing: XEASE }).onfinish = () => { p.style.transform = ""; };
+        goBack(); return;
+      }
+      if (m.dx > window.innerWidth * .25 || (m.dx / ms > .45 && m.dx > 30)) {
+        closing = true; openItem = null;
+        p.animate([{ transform: "translateX(" + m.dx + "px)" }, { transform: "translateX(100%)" }], { duration: 220, easing: "ease-out", fill: "forwards" })
+          .onfinish = (e) => { finishClose(); e.target.cancel(); };
+      } else p.animate([{ transform: "translateX(" + m.dx + "px)" }, { transform: "none" }], { duration: 220, easing: XEASE }).onfinish = () => { p.style.transform = ""; };
+      return;
+    }
+    const shut = m.dy > 110 || (m.dy / ms > .5 && m.dy > 30);
+    if (xp && xp.anims.length) { if (shut) openItem = null; playX(shut ? -1 : 1); return; }
+    if (shut) {
+      closing = true; openItem = null;
+      p.animate([{ transform: "translateY(" + (m.dy * .7) + "px)" }, { transform: "translateY(100%)" }], { duration: 240, easing: "ease-in", fill: "forwards" })
+        .onfinish = (e) => { finishClose(); e.target.cancel(); };
+    } else p.animate([{ transform: "translateY(" + (m.dy * .7) + "px)" }, { transform: "none" }], { duration: 220, easing: XEASE }).onfinish = () => { p.style.transform = ""; };
+  };
+  p.addEventListener("touchstart", (e) => start(e.touches[0].clientX, e.touches[0].clientY, e.target), { passive: true });
+  p.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  p.addEventListener("touchend", end); p.addEventListener("touchcancel", end);
+})();
+
+function render(rebuildFilters = true) {
+  if (rebuildFilters) buildFilters();
+  const rows = sortRows(applyFilters(active()));
+  $("fBtn").classList.toggle("active", f.type !== "all" || ["lang", "ott", "genre", "rating", "year"].some((k) => f[k]));
+  const grid = $("grid"); grid.textContent = "";
+  rows.forEach((i) => grid.appendChild(banner(i)));
+  requestAnimationFrame(parallax);
+  $("count").textContent = active().length ? rows.length + " of " + active().length : "";
+  if (!$("msg").className) {
+    if (!active().length) msg(view === "watched" ? "Nothing here yet. Titles you mark as watched will show up here." : "Your list is empty. Search a title above to add it.");
+    else if (!rows.length) msg("Nothing matches these filters.");
+    else msg("");
+  }
+  refreshPersonButtons();   // an open actor screen shows the latest On list state
+}
+
+// ---------- actions ----------
+async function markWatched(i) {
+  const before = { watched: !!i.watched, watched_at: i.watched_at || null, removed: !!i.removed };   // saved so Undo can restore it
+  const body = { watched: true, watched_at: new Date().toISOString(), removed: true };   // hidden, but kept in Watched
+  try {
+    const b = cardOf(i);
+    await Promise.all([patch(i.id, body), b ? pixelOut(b) : null]);   // the card dissolves into pixels while saving
+    Object.assign(i, body); flipRender();
+    showUndo("Marked “" + i.title + "” as watched", async () => {
+      try { await patch(i.id, before); Object.assign(i, before); flipRender(() => fadeBack(i)); }
+      catch (e) { msg("Couldn't undo (" + e.message + ").", true); }
+    });
+  } catch (e) { render(); msg("Couldn't update (" + e.message + ").", true); }
+}
+
+let toastTimer;
+function showUndo(text, undoFn) {
+  $("toastText").textContent = text;
+  $("toast").classList.add("open");
+  $("toastUndo").onclick = () => { hideToast(); undoFn(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 15000);   // Undo stays for 15 seconds
+}
+function hideToast() { clearTimeout(toastTimer); const t = $("toast"); t.classList.remove("open"); t.style.transform = ""; t.style.opacity = ""; }
+
+// Swipe (or drag with the mouse) the Undo notice down to dismiss it.
+(function () {
+  const t = $("toast"); let y0 = null, dy = 0;
+  t.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; y0 = e.clientY; dy = 0; t.setPointerCapture(e.pointerId); t.style.transition = "none"; });
+  t.addEventListener("pointermove", (e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);   // only follows downward movement
+    t.style.transform = "translate(-50%, " + dy + "px)"; t.style.opacity = String(Math.max(0.2, 1 - dy / 120));
+  });
+  const end = () => {
+    if (y0 === null) return; y0 = null; t.style.transition = "transform .15s, opacity .15s";
+    if (dy > 40) hideToast(); else { t.style.transform = ""; t.style.opacity = ""; }   // short drags snap back
+  };
+  t.addEventListener("pointerup", end); t.addEventListener("pointercancel", end);
+})();
+async function changeWithUndo(i, body, doneText) {   // saves a change and offers Undo for 10 seconds
+  const before = { watched: !!i.watched, watched_at: i.watched_at || null, removed: !!i.removed };
+  try {
+    await Promise.all([patch(i.id, body), leave(cardOf(i))]);   // the card shrinks and fades while saving
+    Object.assign(i, body); flipRender();
+    showUndo(doneText, async () => {
+      try { await patch(i.id, before); Object.assign(i, before); flipRender(() => fadeBack(i)); }
+      catch (e) { msg("Couldn't undo (" + e.message + ").", true); }
+    });
+  } catch (e) { render(); msg("Couldn't update (" + e.message + ").", true); }
+}
+// Rewatch: back on the list and out of Watched; the last watched date is kept (search still says "You watched").
+const addAgain = (i) => changeWithUndo(i, { removed: false, watched: false }, "Added “" + i.title + "” to your list again");
+// Take a title out of Watched without putting it back on the list. The row is kept (hidden), never deleted.
+const removeFromWatched = (i) => changeWithUndo(i, { removed: true, watched: false, watched_at: null }, "Removed “" + i.title + "” from Watched");
+async function removeItem(i) {
+  try {
+    const gone = leave(cardOf(i));   // the card shrinks and fades while saving
+    if (i.watched_at) { await patch(i.id, { removed: true }); i.removed = true; }   // keep the watched note
+    else { await sb("?id=eq." + i.id, { method: "DELETE" }); items = items.filter((x) => x.id !== i.id); }
+    await gone; flipRender();
+  } catch (e) { render(); msg("Couldn't remove (" + e.message + ").", true); }
+}
+
+const existingOf = (r) => items.find((x) => x.tmdb_id === r.id && x.media_type === r.media_type);
+async function addResult(r, withUndo, details) {
+  hideResults();
+  if (view !== "list") setView("list", true);   // new and re-added titles go to To watch
+  const type = r.media_type, existing = existingOf(r);
+  if (existing && onList(existing)) { msg("“" + existing.title + "” is already on your list."); return "on"; }
+  if (existing) {
+    const go = await ask("You watched “" + existing.title + "”" + (existing.watched_at ? " on " + fmtDate(existing.watched_at) : "") + ". Add it to your list again?",
+      [{ label: "Add anyway", value: true }, { label: "Cancel", value: false, ghost: true }]);
+    if (!go) return "cancel";
+    try { const b = { removed: false, watched: false }; await patch(existing.id, b); Object.assign(existing, b); flipRender(() => addedFx(existing)); return "added"; }
+    catch (e) { msg("Couldn't add it (" + e.message + ").", true); return "error"; }
+  }
+  msg("Adding…");
+  try {
+    const d = details || await fetchDetails(r.id, type);
+    const row = Object.assign({ tmdb_id: r.id, media_type: type, year: (d.release_date || "").slice(0, 4) || null }, d);
+    const rows = await sb("", { method: "POST", headers: Object.assign({ Prefer: "return=representation" }, HEADERS), body: JSON.stringify(row) });
+    items.unshift(rows[0]); msg(""); flipRender(() => addedFx(rows[0]));
+    if (withUndo) {   // added without a tap to confirm, so offer Undo
+      const added = rows[0];
+      showUndo("Added “" + added.title + "”", async () => {
+        try { const gone = leave(cardOf(added)); await sb("?id=eq." + added.id, { method: "DELETE" }); items = items.filter((x) => x.id !== added.id); await gone; flipRender(); }
+        catch (e) { msg("Couldn't undo (" + e.message + ").", true); }
+      });
+    }
+    return "added";
+  } catch (e) { msg("Couldn't add it (" + e.message + ").", true); return "error"; }
+}
+
+// re-check streaming/ratings for older entries, a few at a time
+async function refreshOld() {
+  const due = items.filter(onList).filter((i) => i.tmdb_id && i.media_type &&
+    (!i.details_updated_at || new Date(i.details_updated_at) < new Date(RATINGS_SOURCE_SINCE) ||
+     Date.now() - new Date(i.details_updated_at) > REFRESH_DAYS * 864e5)).slice(0, MAX_REFRESH_PER_OPEN);
+  let changed = false;
+  for (const i of due) {
+    try { const d = await fetchDetails(i.tmdb_id, i.media_type); await patch(i.id, d); Object.assign(i, d); changed = true; }
+    catch (e) { /* try again next time */ }
+  }
+  if (changed) render();
+  backfillPictures();
+}
+
+// Titles saved before scene pictures existed: look up the picture + plot once (TMDB only, no ratings call).
+async function backfillPictures() {
+  const due = items.filter((i) => (onList(i) || wasWatched(i)) && i.tmdb_id && i.media_type && (i.backdrop_path == null || i.overview == null))
+    .slice(0, BACKFILL_PER_OPEN);
+  let changed = false;
+  for (const i of due) {
+    try {
+      const d = await tmdb("/" + i.media_type + "/" + i.tmdb_id);
+      const body = { backdrop_path: d.backdrop_path || "", overview: d.overview || "" };
+      await patch(i.id, body); Object.assign(i, body); changed = true;
+    } catch (e) { /* try again next time */ }
+  }
+  if (changed && !openItem) render();
+}
+
+// ---------- search ----------
+let timer;
+function hideResults() { $("results").style.display = "none"; }
+async function runSearch(text, preferYear) {
+  const box = $("results");
+  if (text.trim().length < 2) { hideResults(); return; }
+  try {
+    const data = await tmdb("/search/multi", { query: text.trim(), include_adult: "false" });
+    const yr = (r) => (r.release_date || r.first_air_date || "").slice(0, 4);
+    let hits = list(data.results).filter((r) => r.media_type === "movie" || r.media_type === "tv");
+    if (preferYear) hits = hits.filter((r) => yr(r) === preferYear).concat(hits.filter((r) => yr(r) !== preferYear)); // matching year first
+    hits = hits.slice(0, 8);
+    box.textContent = "";
+    if (!hits.length) box.appendChild(el("div", "res", "No results"));
+    hits.forEach((r) => {
+      const row = el("div", "res");
+      if (r.poster_path) { const im = el("img"); im.src = IMG + r.poster_path; im.alt = ""; row.appendChild(im); } else row.appendChild(el("div", "noimg"));
+      const t = el("div", "rt"); t.appendChild(el("div", "", r.title || r.name));
+      const y = (r.release_date || r.first_air_date || "").slice(0, 4);
+      t.appendChild(el("small", "", (r.media_type === "tv" ? "TV Show" : "Movie") + (y ? " " + y : "")));
+      const ex = existingOf(r), on = !!(ex && onList(ex));
+      const add = el("button", "main addBtn", on ? "On list" : "Add"); add.type = "button"; add.disabled = on;
+      add.setAttribute("aria-label", on ? (r.title || r.name) + " is on your list" : "Add " + (r.title || r.name));
+      add.onclick = (e) => { e.stopPropagation(); $("q").value = ""; addResult(r, true); };   // one tap adds, with Undo
+      row.append(t, add);
+      row.onclick = () => previewResult(r, row);   // title or picture: look before adding
+      box.appendChild(row);
+    });
+    box.style.display = "block";
+  } catch (e) { msg("Search failed (" + e.message + ").", true); }
+}
+let previewing = null;
+async function previewResult(r, row) {   // loads details + scores (about half a second); nothing is saved
+  if (previewing === r) return;
+  previewing = r; row.style.opacity = ".55";
+  try {
+    const d = await fetchDetails(r.id, r.media_type);
+    if (previewing !== r) return;
+    hideResults();
+    openDetail(Object.assign({ tmdb_id: r.id, media_type: r.media_type, year: (d.release_date || "").slice(0, 4) || null }, d), { preview: r, details: d });
+  } catch (e) { msg("Couldn't load it (" + e.message + ").", true); }
+  finally { row.style.opacity = ""; if (previewing === r) previewing = null; }
+}
+$("q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => runSearch(e.target.value), 300); });
+document.addEventListener("click", (e) => { if (!$("searchWrap").contains(e.target)) hideResults(); });
+
+// ---------- type buttons + filter toggle ----------
+function setType(t) {
+  f.type = t;
+  $("tAll").classList.toggle("on", t === "all"); $("tMovie").classList.toggle("on", t === "movie"); $("tTv").classList.toggle("on", t === "tv");
+  render(false);
+}
+$("tAll").onclick = () => setType("all"); $("tMovie").onclick = () => setType("movie"); $("tTv").onclick = () => setType("tv");
+function placePill() {   // the switch highlight glides under the chosen side
+  const on = $("view").querySelector("button.on"), pill = $("view").querySelector(".pill");
+  if (!on || !pill || !on.offsetWidth) return;
+  pill.style.width = on.offsetWidth + "px"; pill.style.transform = "translateX(" + on.offsetLeft + "px)";
+}
+function setView(v, quiet) {
+  if (v === view && !quiet) return;
+  const dir = v === "watched" ? -1 : 1;
+  view = v;
+  $("vList").classList.toggle("on", v === "list"); $("vWatched").classList.toggle("on", v === "watched");
+  placePill();
+  msg(""); render();
+  if (quiet) return;
+  $("grid").animate([{ transform: "translateX(" + (-dir * 40) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+  cascade();
+}
+$("vList").onclick = () => setView("list"); $("vWatched").onclick = () => setView("watched");
+$("fToggle").onclick = () => { const open = $("filters").classList.toggle("open"); if (open) dropIn([...$("filters").children]); };
+$("fBtn").onclick = () => {
+  const open = document.body.classList.toggle("fopen"); $("fBtn").setAttribute("aria-expanded", String(open));
+  if (open) dropIn([$("bar"), ...$("filters").children]);
+};
+
+// ---------- start (also supports ?add=Title&year=1999 for the Safari button and iPhone Shortcut) ----------
+let started = false;
+async function startApp() {
+  if (started) return;
+  started = true;
+  document.body.classList.remove("signed-out");
+  requestAnimationFrame(placePill);
+  if (document.fonts) document.fonts.ready.then(placePill);
+  await load();
+  cascade();   // the list arrives with the glitch + decode cascade
+  const p = new URLSearchParams(location.search);   // kept in the address until signed in
+  let a = (p.get("add") || "").trim(), y = (p.get("year") || "").trim();
+  const type = p.get("type"), from = p.get("from");
+  if (!a && from) {   // iPhone Shortcut: a shared Google search link -> use what was searched
+    a = searchFromLink(from);
+    if (!a) msg("Couldn't find a title in that link. Search for it above.", true);
+  }
+  if (p.has("add") || p.has("from")) history.replaceState(null, "", location.pathname);
+  if (a) quickAdd(a, y, type);
+}
+
+// Reads the searched words from a Google link. In the EU, Google may first send a consent page whose
+// "continue" part holds the real search link, so look inside that too (a few levels at most).
+function searchFromLink(link) {
+  for (let n = 0; n < 3 && link; n++) {
+    let u; try { u = new URL(link); } catch (e) { return ""; }
+    const q = (u.searchParams.get("q") || "").trim();
+    if (q) return q;
+    link = u.searchParams.get("continue");
+  }
+  return "";
+}
+
+// Safari button: add straight away when exactly one result matches the title and year; otherwise show the results to pick from.
+const norm = (s) => (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+async function quickAdd(text, year, type) {
+  // Searched words from Google may end with a year ("dune 2021") or a hint ("slow horses tv show").
+  // Try the words as they are first (so "Blade Runner 2049" still works), then without the year/hint.
+  let words = text, y = year, t = type;
+  const ym = words.match(/^(.*\S)\s+\(?((?:19|20)\d{2})\)?$/);
+  if (!y && ym) { words = ym[1]; y = ym[2]; }
+  const hint = words.match(/\s+(movie|film|tv show|tv series|series|show)$/i);
+  if (hint) { words = words.slice(0, hint.index); if (!t) t = /movie|film/i.test(hint[1]) ? "movie" : "tv"; }
+  const tries = [[text, year, type]];
+  if (words !== text) tries.push([words, y, t]);
+  if (loaded) {
+    for (const [w, yr, ty] of tries) {
+      try {
+        const data = await tmdb("/search/multi", { query: w, include_adult: "false" });
+        const want = norm(w);
+        const hits = list(data.results).filter((r) =>
+          (r.media_type === "movie" || r.media_type === "tv") && (!ty || r.media_type === ty) &&
+          (!yr || (r.release_date || r.first_air_date || "").slice(0, 4) === yr) &&
+          [r.title, r.name, r.original_title, r.original_name].some((x) => x && norm(x) === want));
+        if (hits.length === 1) { addResult(hits[0], true); return; }   // exactly one title matches: add it (with Undo)
+      } catch (e) { /* fall back to showing results */ }
+    }
+  }
+  $("q").value = words;
+  runSearch(words, y);   // several or none match: show the results to pick from
+}
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!client) { $("loginMsg").textContent = "Couldn't load sign-in. Check your connection and reload."; return; }
+  $("loginBtn").disabled = true; $("loginMsg").textContent = "Signing in…";
+  const { error } = await client.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  $("loginBtn").disabled = false;
+  if (error) { $("loginMsg").textContent = /invalid/i.test(error.message) ? "Wrong email or password." : "Couldn't sign in (" + error.message + ")."; return; }
+  $("password").value = ""; $("loginMsg").textContent = "";
+  startApp();
+};
+
+$("signOut").onclick = async () => {
+  if (client) await client.auth.signOut();
+  location.reload();
+};
+
+(async function start() {
+  if (CONFIG_MISSING.length) {   // first run: config.js is missing or not filled in
+    document.body.classList.add("signed-out");
+    $("login").innerHTML = "";
+    $("login").append(el("p", "", "Almost there: this copy of Watchlist isn't set up yet."),
+      el("p", "", "Copy config.example.js to config.js, fill in your own keys (missing: " + CONFIG_MISSING.join(", ") + "), then reload. SETUP.md explains each step."));
+    return;
+  }
+  if (!client) { showLogin("Couldn't load sign-in. Check your connection and reload."); return; }
+  const { data } = await client.auth.getSession();
+  if (data.session) startApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
