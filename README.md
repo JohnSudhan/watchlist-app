@@ -12,7 +12,7 @@ A personal movie and TV watchlist you host yourself. It's a single web page (`in
 
 ## What it does
 
-- **Two views:** *To watch* and *Watched*. Marking a title watched moves it to Watched; "Add to list again" brings it back. Undo for 15 seconds after adding a title or marking it watched.
+- **Two views:** *To Watch* and *Watched*. Marking a title watched moves it to Watched; "Add to list again" brings it back. Undo for 15 seconds after adding a title or marking it watched.
 - **Search and add:** search movies and shows; each result has an Add button and a preview. Titles already on the list say so.
 - **Rich details:** scene picture, plot, genres, IMDb and Rotten Tomatoes scores, where to stream it in your country, director or creator, and the main cast. Tap an actor to see their other films and shows and add them.
 - **Filters and sort:** type, language, streaming service, genre, rating and year.

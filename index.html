@@ -13,7 +13,7 @@
   :root { --spring:cubic-bezier(.34,1.45,.64,1); --out:cubic-bezier(.2,.8,.2,1); }
   :root { color-scheme: light dark; --bg:#f5f5f7; --panel:#fff; --field:#fff; --text:#1d1d1f; --muted:#5f5f66; --line:#dcdce1; --chip:#e6e6eb; --on:#fff;
           --btn:#1d1d1f; --btnText:#fff; --warn:#d70015; --acc:#3a3a40; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --panel:#141418; --field:#18181d; --text:#f4f4f6; --muted:#a1a1aa; --line:#2c2c33; --chip:#1f1f25; --on:#34343c;
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --panel:#141418; --field:#18181d; --text:#f4f4f6; --muted:#a1a1aa; --line:#2c2c33; --chip:#1f1f25; --on:#34343c;
           --btn:#f4f4f6; --btnText:#111; --warn:#ff6961; } }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text);
@@ -190,7 +190,22 @@
   .pbtns { display:flex; gap:10px; }
   .pbtns button { flex:1; min-height:46px; font-weight:600; }
   .pbtns .main { background:var(--acc); color:#fff; }
-  .pbtns .rm.sure { color:var(--warn); border-color:var(--warn); }
+  /* hold-to-remove (like Storage Helper): a red bar fills while held; letting go early cancels */
+  .pbtns .hold { position:relative; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .hold .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--warn); opacity:.35; pointer-events:none; }
+  .hold .lbl { position:relative; font-variant-numeric:tabular-nums; }
+  .hold.held { color:var(--warn); }
+  /* after a remove: the open panel turns grey, darkens and slowly zooms, with a big REMOVED */
+  #panel.wasted { filter:grayscale(1) brightness(.6) contrast(1.1); transition:filter .9s ease; pointer-events:none; }
+  #wastedTxt { position:fixed; z-index:9; display:flex; align-items:center; justify-content:center; pointer-events:none;
+               font-family:Oswald, "Arial Narrow", sans-serif; font-weight:200; font-size:clamp(44px, 11vw, 84px); letter-spacing:10px; color:#fff;
+               text-shadow:0 2px 24px rgba(0,0,0,.6); animation:wastedIn .7s .25s var(--out) both; }
+  /* after Mark watched: a tilted WATCHED stamp with today's date thumps onto the picture */
+  .wstamp { position:absolute; left:50%; top:45%; z-index:4; pointer-events:none; padding:10px 22px 8px; border:4px solid #fff; border-radius:10px; color:#fff; text-align:center;
+            font-family:Oswald, "Arial Narrow", sans-serif; font-weight:500; font-size:34px; line-height:1; letter-spacing:4px;
+            background:color-mix(in srgb, var(--acc) 60%, transparent); box-shadow:0 6px 30px rgba(0,0,0,.35); }
+  .wstamp small { display:block; font:600 14px/1.4 -apple-system, system-ui, sans-serif; letter-spacing:2px; margin-top:4px; }
+  @keyframes wastedIn { from { opacity:0; transform:scale(1.25); letter-spacing:24px; } to { opacity:1; transform:none; } }
   .pbody h2 { margin:0 0 8px; font-size:13px; letter-spacing:1.6px; font-weight:600; color:var(--muted); }
   .pbody p { margin:0; font-size:15px; line-height:23px; }
   .facts { display:grid; grid-template-columns:110px 1fr; row-gap:10px; font-size:14px; }
@@ -259,6 +274,7 @@
   }
   #overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:10; padding:20px; }
   #overlay.open { display:flex; }
+  @media (prefers-color-scheme: dark) { #panel { background:var(--bg); } }   /* details panel black in dark mode (John, 8 Dec) */
   #dialog { background:var(--panel); border-radius:18px; padding:20px; max-width:360px; width:100%; }
   #dialog p { margin:0 0 16px; }
   #dialog .btns { display:flex; flex-direction:column; gap:8px; }
@@ -298,7 +314,7 @@
     </div>
     <div id="view" class="seg">
       <span class="pill" aria-hidden="true"></span>
-      <button id="vList" class="on" type="button">To watch</button>
+      <button id="vList" class="on" type="button">To Watch</button>
       <button id="vWatched" type="button">Watched</button>
     </div>
     <button id="fBtn" class="ghost" type="button" aria-label="Filters and sort" aria-expanded="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
@@ -764,15 +780,10 @@ function openDetail(i, opt = {}) {
     btns.append(a, c);
   } else if (view === "watched") {
     if (!onList(i)) { const a = el("button", "main", "Add to list again"); a.type = "button"; a.onclick = () => { closeDetail(); afterClose(() => addAgain(i)); }; btns.appendChild(a); }
-    const n = el("button", "ghost", "Remove from Watched"); n.type = "button"; n.onclick = () => { closeDetail(); afterClose(() => removeFromWatched(i)); }; btns.appendChild(n);
+    btns.appendChild(holdButton("Remove from Watched", () => removeFromWatched(i)));
   } else {
-    const w = el("button", "main", "Mark watched"); w.type = "button"; w.onclick = () => { closeDetail(); afterClose(() => markWatched(i)); };
-    const rm = el("button", "ghost rm", "Remove"); rm.type = "button";
-    rm.onclick = () => {
-      if (!rm.classList.contains("sure")) { rm.classList.add("sure"); rm.textContent = "Tap again to remove"; setTimeout(() => { rm.classList.remove("sure"); rm.textContent = "Remove"; }, 3000); }
-      else { closeDetail(); afterClose(() => removeItem(i)); }
-    };
-    btns.append(w, rm);
+    const w = el("button", "main", "Mark watched"); w.type = "button"; w.onclick = () => { w.disabled = true; stampWatched(() => markWatched(i)); };
+    btns.append(w, holdButton("Remove", () => removeItem(i)));
   }
   body.appendChild(btns);
   if (i.overview) { const s = el("section"); s.appendChild(el("h2", "", "ABOUT")); s.appendChild(el("p", "", i.overview)); body.appendChild(s); }
@@ -1087,6 +1098,60 @@ function playX(dir) {   // 1 = finish opening, -1 = close back into the card
   xp.anims.forEach((a) => { a.playbackRate = dir; a.onfinish = () => { if (--n === 0 && dir < 0) finishClose(); }; a.play(); });
   return true;
 }
+// ---------- hold-to-remove + grey-out ----------
+const HOLD_MS = 1600;
+function holdButton(label, action) {
+  const b = el("button", "ghost rm hold"); b.type = "button";
+  const fill = el("span", "fill"), lbl = el("span", "lbl", label); b.append(fill, lbl);
+  let t0 = 0, tick = null, done = false;
+  const start = () => {
+    if (done || tick) return;
+    t0 = Date.now(); b.classList.add("held");
+    fill.style.transition = "width " + HOLD_MS + "ms linear"; fill.style.width = "100%";
+    tick = setInterval(() => {
+      const left = HOLD_MS - (Date.now() - t0);
+      if (left <= 0) { clearInterval(tick); tick = null; done = true; lbl.textContent = "Removed"; wasted(action); }
+      else lbl.textContent = "Removing in " + (left / 1000).toFixed(1) + " s";
+    }, 50);
+  };
+  const stop = () => {
+    if (done || !tick) return;
+    clearInterval(tick); tick = null; b.classList.remove("held");
+    fill.style.transition = "width .4s var(--out)"; fill.style.width = "0"; lbl.textContent = label;
+  };
+  b.onpointerdown = (e) => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) {} start(); };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
+  b.oncontextmenu = (e) => e.preventDefault();   // no iPhone long-press menu
+  b.onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); start(); } };
+  b.onkeyup = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stop(); } };
+  b.onclick = (e) => e.preventDefault();   // a plain tap does nothing
+  return b;
+}
+function wasted(action) {
+  const p = $("panel"), r = p.getBoundingClientRect();
+  p.classList.add("wasted");
+  const z = p.animate([{ scale: 1 }, { scale: 1.04 }], { duration: 1500, easing: "ease-out", fill: "forwards" });
+  const t = el("div", "", "REMOVED"); t.id = "wastedTxt";
+  Object.assign(t.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  document.body.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = "opacity .35s"; t.style.opacity = "0";
+    closeDetail();
+    afterClose(() => { p.classList.remove("wasted"); z.cancel(); t.remove(); action(); });
+  }, 1500);
+}
+
+function stampWatched(action) {
+  const p = $("panel"), hero = p.querySelector(".hero") || p;
+  const s = el("div", "wstamp", "WATCHED");
+  s.appendChild(el("small", "", new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }).toUpperCase()));
+  hero.appendChild(s);
+  s.animate([{ opacity: 0, transform: "translate(-50%,-50%) rotate(-14deg) scale(2.86)" }, { opacity: 1, transform: "translate(-50%,-50%) rotate(-9deg) scale(.934)", offset: .7 },
+             { opacity: 1, transform: "translate(-50%,-50%) rotate(-9deg) scale(1)" }], { duration: 420, delay: 100, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" });
+  hero.animate([{ translate: "0 0" }, { translate: "3.3px 2.2px" }, { translate: "-3.3px -1.1px" }, { translate: "2.2px -2.2px" }, { translate: "0 0" }], { duration: 260, delay: 400 });
+  setTimeout(() => { closeDetail(); afterClose(() => { s.remove(); action(); }); }, 1400);
+}
+
 function closeDetail() {
   const d = $("detail"), p = $("panel");
   if (!d.classList.contains("open") || closing) return;
